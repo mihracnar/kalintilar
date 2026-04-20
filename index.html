@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>İmparatorlukların Kalıntılarında</title>
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.js"></script>
+<link href="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.css" rel="stylesheet" />
+
+<style>
+:root {
+  --bg: #f8f6f1;
+  --surface: #ffffff;
+  --border: #e0dbd0;
+  --border2: #ccc5b5;
+  --text: #1c1a16;
+  --text2: #5a5448;
+  --text3: #9a9080;
+  --accent: #8a5c2a;
+  --accent2: #c49a5a;
+  --red: #7a3828;
+  --blue: #2a567a;
+  --green: #3a6a4a;
+  --serif: 'Lora', Georgia, serif;
+  --sans: 'DM Sans', system-ui, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 15px; line-height: 1.65; }
+
+/* HEADER */
+header { background: var(--text); color: var(--bg); padding: 32px 40px 28px; }
+header h1 { font-family: var(--serif); font-size: 28px; font-weight: 400; font-style: italic; margin-bottom: 4px; color: #f0ece4; }
+.h-sub { font-size: 11px; letter-spacing: 3px; color: #9a9080; font-weight: 300; }
+.h-route { font-size: 12px; color: #7a7060; margin-top: 8px; letter-spacing: 0.5px; }
+
+/* ROUTE TOGGLE */
+.rtoggle { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--border); }
+.rbtn { padding: 16px 24px; background: var(--surface); border: none; cursor: pointer; text-align: left; border-right: 1px solid var(--border); transition: background .15s; }
+.rbtn:last-child { border-right: none; }
+.rbtn.active { background: var(--bg); border-bottom: 2px solid var(--accent); }
+.rb-tag { font-size: 10px; letter-spacing: 2px; font-family: var(--sans); color: var(--text3); font-weight: 500; margin-bottom: 4px; }
+.rbtn.active .rb-tag { color: var(--accent); }
+.rb-title { font-family: var(--serif); font-size: 17px; color: var(--text2); margin-bottom: 3px; }
+.rbtn.active .rb-title { color: var(--text); }
+.rb-desc { font-size: 12px; color: var(--text3); line-height: 1.4; }
+.rb-badge { display: inline-block; font-size: 10px; letter-spacing: 1px; padding: 2px 8px; border: 1px solid; margin-top: 6px; }
+.badge-train { border-color: var(--accent2); color: var(--accent); }
+.badge-fly { border-color: var(--blue); color: var(--blue); }
+
+/* MAP CONTAINER */
+#map { width: 100%; height: 380px; border-bottom: 1px solid var(--border); background: #e8ede9; }
+.maplibre-gl-canvas { outline: none; }
+.maplibregl-popup-content { font-family: var(--sans); font-size: 12px; padding: 10px 14px; border-radius: 0; box-shadow: 0 4px 12px rgba(0,0,0,0.1); border: 1px solid var(--border); color: var(--text); }
+.maplibregl-popup-close-button { outline: none; }
+
+/* RAIL */
+.rail-wrap { background: var(--surface); border-bottom: 1px solid var(--border); padding: 16px 40px 0; overflow-x: auto; }
+.rail { display: flex; align-items: flex-end; min-width: min-content; }
+.rstop { display: flex; flex-direction: column; align-items: center; cursor: pointer; padding: 0 8px 12px; position: relative; }
+.rstop + .rstop::before { content: ''; position: absolute; bottom: 20px; left: -8px; width: 16px; height: 1px; background: var(--border); }
+.rdot { width: 8px; height: 8px; border-radius: 50%; border: 2px solid var(--border2); background: var(--bg); margin-bottom: 6px; transition: all .15s; }
+.rstop.active .rdot { background: var(--accent); border-color: var(--accent); }
+.rstop:hover .rdot { border-color: var(--accent2); }
+.rname { font-size: 11px; color: var(--text3); white-space: nowrap; font-weight: 400; transition: color .15s; }
+.rstop.active .rname { color: var(--accent); font-weight: 500; }
+.rdur { font-size: 10px; color: #c0b8a8; margin-top: 1px; }
+
+/* CITY CARD */
+.city-card { background: var(--surface); margin: 0; border-bottom: 1px solid var(--border); animation: fi .2s ease; }
+@keyframes locationPulse {
+  0%   { box-shadow: 0 0 0 0 rgba(42,122,219,0.5); }
+  70%  { box-shadow: 0 0 0 10px rgba(42,122,219,0); }
+  100% { box-shadow: 0 0 0 0 rgba(42,122,219,0); }
+}
+@keyframes fi { from { opacity: 0; } to { opacity: 1; } }
+
+.city-head { padding: 24px 40px 16px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: flex-start; }
+.city-name { font-family: var(--serif); font-size: 30px; font-weight: 400; color: var(--text); }
+.city-meta { font-size: 11px; color: var(--text3); letter-spacing: 1px; margin-top: 3px; font-weight: 300; }
+.city-dur { font-size: 11px; color: var(--accent); border: 1px solid var(--accent2); padding: 4px 12px; letter-spacing: 1px; }
+
+/* TABS */
+.tabs { display: flex; border-bottom: 1px solid var(--border); padding: 0 40px; gap: 0; overflow-x: auto; }
+.tab { font-size: 11px; letter-spacing: 1.5px; color: var(--text3); padding: 12px 16px; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; transition: all .15s; white-space: nowrap; font-weight: 500; background: none; border-top: none; border-left: none; border-right: none; }
+.tab:hover { color: var(--text2); }
+.tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+.tpanel { padding: 28px 40px; }
+
+/* PROGRAM */
+.prog-intro { font-size: 13px; color: var(--text3); margin-bottom: 20px; font-style: italic; }
+.prog-section { margin-bottom: 24px; }
+.prog-label { font-size: 10px; letter-spacing: 3px; color: var(--text3); font-weight: 500; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+.spot { display: grid; grid-template-columns: 1fr auto; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); align-items: start; }
+.spot:last-child { border-bottom: none; }
+.spot-left {}
+.spot-name { font-weight: 500; color: var(--text); font-size: 14px; margin-bottom: 2px; }
+.spot-name-click { cursor: pointer; display: inline-block; transition: color .15s; }
+.spot-name-click:hover { color: var(--accent); text-decoration: underline; }
+.spot-note { font-size: 13px; color: var(--text2); line-height: 1.5; }
+.spot-dur { font-size: 11px; color: var(--text3); white-space: nowrap; padding-top: 2px; }
+.spot-tag { display: inline-block; font-size: 9px; letter-spacing: 1px; padding: 1px 6px; border: 1px solid var(--border); color: var(--text3); margin-left: 6px; vertical-align: middle; }
+.wiki-link { font-size: 10px; color: var(--blue); text-decoration: none; margin-left: 6px; padding: 1px 5px; border: 1px solid #b0cce0; vertical-align: middle; white-space: nowrap; }
+.wiki-link:hover { background: #e8f0f8; }
+.tag-must { border-color: var(--accent2); color: var(--accent); }
+.tag-free { border-color: var(--green); color: var(--green); }
+.tag-museum { border-color: var(--blue); color: var(--blue); }
+
+/* LENSES */
+.lswitch { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.lbtn { font-size: 11px; letter-spacing: 1px; padding: 6px 14px; border: 1px solid var(--border); background: none; cursor: pointer; color: var(--text3); transition: all .15s; font-family: var(--sans); }
+.lbtn:hover { border-color: var(--border2); color: var(--text2); }
+.lb-on-orient { background: #f5ede0; border-color: var(--accent2); color: var(--accent); }
+.lb-on-empire { background: #f5e8e0; border-color: #c08060; color: var(--red); }
+.lb-on-decompress { background: #e0ecf5; border-color: #6090b8; color: var(--blue); }
+.lb-on-inbetween { background: #e8e0f0; border-color: #9070b0; color: #6050a0; }
+.ltext { font-family: var(--serif); font-size: 16px; font-style: italic; line-height: 1.8; color: var(--text2); padding: 20px 24px; border-left: 3px solid var(--border); }
+.ltext.orient { border-left-color: var(--accent); }
+.ltext.empire { border-left-color: var(--red); }
+.ltext.decompress { border-left-color: var(--blue); }
+.ltext.inbetween { border-left-color: #7050a8; }
+
+/* READ */
+.rleg { font-size: 11px; letter-spacing: 2px; color: var(--accent); margin-bottom: 16px; display: inline-block; padding: 5px 10px; background: #f5ede0; }
+.ritem { margin-bottom: 12px; padding: 14px 18px; border: 1px solid var(--border); border-left: 3px solid var(--border2); }
+.ritem.book { border-left-color: var(--accent2); }
+.ritem.film { border-left-color: var(--red); }
+.ritem.article { border-left-color: var(--blue); }
+.ritem.podcast { border-left-color: var(--green); }
+.rtype { font-size: 10px; letter-spacing: 2px; color: var(--text3); font-weight: 500; margin-bottom: 4px; }
+.rtitle { font-family: var(--serif); font-size: 16px; color: var(--text); margin-bottom: 1px; }
+.rauth { font-size: 11px; color: var(--accent); margin-bottom: 4px; letter-spacing: 0.5px; }
+.rlen { font-size: 11px; color: var(--text3); margin-bottom: 6px; }
+.rnote { font-size: 13px; color: var(--text2); line-height: 1.55; }
+
+/* TRANSPORT */
+.transport-grid { display: grid; gap: 12px; }
+.tr-row { padding: 14px 16px; border: 1px solid var(--border); display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; align-items: start; }
+.tr-leg { font-weight: 500; font-size: 13px; color: var(--text); }
+.tr-opt { }
+.tr-opt-label { font-size: 10px; letter-spacing: 2px; color: var(--text3); font-weight: 500; margin-bottom: 3px; }
+.tr-opt-val { font-size: 13px; color: var(--text2); }
+.tr-opt-price { font-size: 12px; color: var(--accent); margin-top: 1px; }
+.tr-note { font-size: 12px; color: var(--text3); font-style: italic; }
+
+/* NAV */
+.cnav { display: flex; justify-content: space-between; align-items: center; padding: 14px 40px; border-top: 1px solid var(--border); background: var(--bg); }
+.nbtn { font-size: 12px; letter-spacing: 1px; color: var(--text2); background: none; border: 1px solid var(--border); padding: 7px 18px; cursor: pointer; transition: all .15s; font-family: var(--sans); }
+.nbtn:hover { border-color: var(--accent); color: var(--accent); }
+.nbtn:disabled { color: var(--text3); cursor: default; }
+.nbtn:disabled:hover { border-color: var(--border); color: var(--text3); }
+.ncount { font-size: 11px; color: var(--text3); letter-spacing: 1px; }
+
+/* COST */
+.costbar { background: var(--surface); border-top: 1px solid var(--border); padding: 24px 40px; }
+.cost-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 14px; }
+.ci-label { font-size: 10px; letter-spacing: 2px; color: var(--text3); font-weight: 500; margin-bottom: 4px; }
+.ci-amt { font-family: var(--serif); font-size: 22px; color: var(--accent); }
+.ci-note { font-size: 11px; color: var(--text3); line-height: 1.4; margin-top: 2px; }
+.ctotal { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: baseline; }
+.ct-label { font-size: 12px; color: var(--text3); letter-spacing: 1px; }
+.ct-amt { font-family: var(--serif); font-size: 28px; color: var(--text); }
+.transport-note { margin-top: 12px; padding: 12px 16px; background: var(--bg); border: 1px solid var(--border); font-size: 12px; color: var(--text2); line-height: 1.6; }
+
+@media (max-width: 640px) {
+  header, .rail-wrap, .city-head, .tabs, .tpanel, .cnav, .costbar { padding-left: 16px; padding-right: 16px; }
+  header h1 { font-size: 22px; }
+  .rbtn { padding: 12px 14px; }
+  .rb-title { font-size: 15px; }
+  .city-head { flex-direction: column; gap: 10px; }
+  .city-name { font-size: 24px; }
+  .spot { grid-template-columns: 1fr; }
+  .tr-row { grid-template-columns: 1fr; }
+  .cost-grid { grid-template-columns: 1fr 1fr; }
+  .tabs { padding: 0 16px; }
+  #map { height: 300px; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="h-sub">SEYAHAT NOTLARI · DOĞU–BATI KORİDORU</div>
+  <h1>İmparatorlukların Kalıntılarında</h1>
+  <div class="h-route">İstanbul · Sofya · Niş · Belgrad · Budapeşte · Bratislava · Viyana · Prag · Brüksel · Leuven</div>
+</header>
+
+<div class="rtoggle">
+  <button class="rbtn active" id="tabA" onclick="switchRoute('A')">
+    <div class="rb-tag">ROTA A</div>
+    <div class="rb-title">Doğudan Batıya</div>
+    <div class="rb-desc">İstanbul'dan başlayıp, hat boyunca Leuven'e varış.</div>
+    <span class="rb-badge badge-train">🚂 İstanbul → Leuven</span>
+  </button>
+  <button class="rbtn" id="tabB" onclick="switchRoute('B')">
+    <div class="rb-tag">ROTA B</div>
+    <div class="rb-title">Batıdan Doğuya · Eşinle</div>
+    <div class="rb-desc">Solo İstanbul→Sofya tren, Sofya'dan uçakla Leuven. Pazartesi eşinle Prag'dan başlayıp hat boyunca İstanbul'a.</div>
+    <span class="rb-badge badge-fly">✈+🚂 Solo → Buluşma → Birlikte</span>
+  </button>
+</div>
+
+<div id="map"></div>
+
+<div class="rail-wrap"><div class="rail" id="rail"></div></div>
+<div class="city-card" id="card"></div>
+<div class="costbar" id="costbar"></div>
+
+<script>
+const COST = {
+  A: {
+    items: [
+      {label: 'ULAŞIM', amt: '€140', note: 'Tren ve otobüs biletleri'},
+      {label: 'KONAKLAMA', amt: '€280', note: 'Ortalama host/otel'},
+      {label: 'YEME İÇME', amt: '€210', note: 'Günlük €30 ortalama'},
+      {label: 'MÜZELER', amt: '€50', note: 'Seçili girişler'}
+    ],
+    total: '€680',
+    note: 'InterRail kullanımı ve hostel/uygun fiyatlı konaklama baz alınmıştır.'
+  },
+  B: {
+    items: [
+      {label: 'ULAŞIM', amt: '€190', note: 'Uçak, tren ve otobüs'},
+      {label: 'KONAKLAMA (2 kişi)', amt: '€120–200', note: '4–5 gece özel oda / pansiyon · kişi başı €60–100'},
+      {label: 'YEME İÇME', amt: '€210', note: 'Günlük €30 ortalama'},
+      {label: 'MÜZELER', amt: '€50', note: 'Seçili girişler'}
+    ],
+    total: '€670–920',
+    note: '2 kişi için tahmin. Belçika-Prag ve Sofya-İstanbul uçuşları dahil. Kişi başı ~€600–850.'
+  }
+};
+
+const themes=[
+  {id:'orient',    label:'🚂 Şark Ekspresi\'nin Tersine'},
+  {id:'empire',    label:'🏛 İmparatorlukların Kalıntıları'},
+  {id:'decompress',label:'🌬 Boşaltma Rotası'},
+  {id:'inbetween', label:'🌆 Ara Şehirler'},
+];
+
+const CITIES=[
+  {
+    id:'istanbul', name:'İstanbul (Halkalı)', country:'Türkiye', emoji:'🕌', coords:[28.7667, 41.0422],
+    durA:'Başlangıç Noktası', durB:'Solo Başlangıç · Bosphorus Express',
+    lenses:{
+      orient:'Tarihi Şark Ekspresi rotasının nihai ucu. Doğu-Batı hattının psikolojik ve coğrafi sıfır noktası.',
+      empire:'Bizans ve Osmanlı\'nın kalbi; bu gezi, imparatorluğun eski tebaalarındaki kalıntıları okumak için buradan kopuşun hikayesi.',
+      decompress:'Kalabalığın zirvesi. Zihni boşaltma süreci trende Halkalı\'dan ayrılırken başlar.',
+      inbetween:'Avrupa ve Asya arasındaki en keskin ara-lık. Rotanın geri kalanındaki kimlik krizlerinin en organik halini yaşar.'
+    },
+    prog:{
+      intro:'Rota A: Yolculuk gece Halkalı\'dan başlar. Rota B: Solo çıkış, Bosphorus Express ile Sofya\'ya, oradan uçakla Leuven\'e eşinin yanına.',
+      sections:[
+        {label:'DURAK', spots:[
+          {name:'Halkalı Tren İstasyonu', coords:[28.7667, 41.0422], note:'Bosphorus Express kalkış noktası. Gece garın kasveti yolculuğa uygun bir giriş sağlıyor.', dur:'-', tags:['BAŞLANGIÇ']}
+        ]}
+      ]
+    },
+    readA: {
+      leg:'Başlangıç: İstanbul\'dan Ayrılış',
+      items:[
+        {t:'book',title:'Doğu Ekspresi\'nde Cinayet',auth:'Agatha Christie',len:'Giriş',note:'Klişe ama zorunlu bir giriş. Trenin psikolojisine girmek için ideal.'}
+      ]
+    },
+    readB:{leg:'İstanbul → Sofya · Bosphorus Express · Solo Başlangıç',items:[
+      {t:'book',title:'Doğu Ekspresi\'nde Cinayet',auth:'Agatha Christie · 1934',len:'Gece boyunca biter',note:'Bu trenin klasiği. Gece yarısı Halkalı\'dan kalkarken başla. Sofya\'ya kadar biter.'},
+      {t:'podcast',title:'The Rest is History — Orient Express',auth:'Tom Holland & Dominic Sandbrook',len:'~50 dk',note:'Kalkışta kulaklığa tak. Bindiğin hattın tarihini anlatıyor.'},
+    ]},
+    transA:[
+      {leg:'İstanbul → Sofya', opts:[
+        {label:'TREN',val:'Bosphorus Express',price:'~€35–50'},
+        {label:'FLİXBUS',val:'Gece otobüsü',price:'~€15–25'},
+        {label:'UÇUŞ',val:'Pegasus / Wizz',price:'~€30–60'}
+      ], note:'Gece yarısı kalkar, Bulgaristan sınırında pasaport kontrolü için uyandırılacaksınız.'}
+    ],
+    transB:[
+      {leg:'İstanbul → Sofya (Solo Başlangıç)',opts:[
+        {label:'TREN',val:'Bosphorus Express',price:'~€35–50 · gece treni'},
+        {label:'FLİXBUS',val:'Gece otobüsü',price:'~€15–25'},
+        {label:'UÇUŞ',val:'Pegasus / Wizz',price:'~€30–60'},
+      ],note:'Solo kalkış. Sofya\'da 1 gün gezip şehri gör, ardından Ryanair/Wizz ile Charleroi\'ya eşinin yanına.'},
+    ]
+  },
+  {
+    id:'sofya',name:'Sofya',country:'Bulgaristan',emoji:'🕌', coords:[23.3219, 42.6977],
+    durA:'1 Gece · Cumartesi',durB:'Solo Durak → Uçakla Leuven\'e',
+    lenses:{
+      orient:'Bosphorus Ekspresi sabah Sofya\'ya girer — yavaş, titrek, biraz gecikmeli. Bu yavaşlık şikâyet konusu değil; tren yolculuğunun dokusu bu. Güzergah 19. yüzyıldan beri neredeyse aynı.',
+      empire:'Osmanlı\'nın en uzun tuttuğu Balkan başkenti. Camii, kilise ve sinagog tek bir meydanda — Banya Başı, Büyük Sinagog, Sv. Nedelya. Farklı imparatorlukların katmanları üst üste yazılmış.',
+      decompress:'Küçük, yürünebilir, ucuz. NDK meydanında otur, rüzgar eser, kimse seni tanımaz. Doğudan geliyorsan boşaltmanın ilk durağı; batıdan geliyorsan son güçlü veda.',
+      inbetween:'Ne tam Balkan ne tam Avrupa. Rota B\'de tek başınasın burada — bu belirsizliği kendi başına sindirmek, eşinle paylaşmak için Leuven\'e taşımak ayrı bir his.',
+    },
+    prog:{
+      intro:'Küçük ve yürünebilir bir başkent. Tüm merkez noktaları birbirinden yürüme mesafesinde.',
+      sections:[
+        {label:'SABAH — MERKEZ KESİŞİMİ',spots:[
+          {name:'Banya Başı Camii',coords:[23.3225, 42.6995],wiki:'https://en.wikipedia.org/wiki/Banya_Bashi_Mosque',note:'15. yüzyıl Osmanlı yapısı, bugün hâlâ işlevli. Yanındaki sıcak su çeşmesi şehrin simgesi.',dur:'20 dk',tags:['MUTLAKA','ÜCRETSİZ']},
+          {name:'Büyük Sinagog',coords:[23.3211, 42.7002],wiki:'https://en.wikipedia.org/wiki/Sofia_Synagogue',note:'Avrupa\'nın en büyük sinagoglarından biri. Moor-Bizans mimarisi. Camii ile yan yana durması başlı başına bir yorum.',dur:'20 dk',tags:['MUTLAKA']},
+          {name:'Sv. Nedelya Kilisesi',coords:[23.3181, 42.6967],wiki:'https://en.wikipedia.org/wiki/Cathedral_of_Saint_Nedelya',note:'Aynı meydanın üçüncü köşesi. 1925 suikast bombalamasından sonra yeniden inşa edildi.',dur:'15 dk',tags:['ÜCRETSİZ']},
+        ]},
+        {label:'SABAH — MÜZE',spots:[
+          {name:'Ulusal Arkeoloji Müzesi',coords:[23.3245, 42.6961],wiki:'https://en.wikipedia.org/wiki/National_Archaeological_Museum,_Sofia',note:'Eski Büyük Camii binasında kurulu — bu bağlam tek başına önemli. Trakya, Roma, Bizans koleksiyonu.',dur:'1–1.5 saat',tags:['MÜZE','~€4']},
+          {name:'Sv. Sofya Bazilikası Altı',coords:[23.3314, 42.6965],wiki:'https://en.wikipedia.org/wiki/Saint_Sofia_Church,_Sofia',note:'Şehre adını veren 6. yüzyıl kilisesi; altındaki Osmanlı dönemine ait mezarlık da gezilebilir.',dur:'30 dk',tags:['MÜZE']},
+        ]},
+        {label:'ÖĞLEDEN SONRA — KAMUSALLIK',spots:[
+          {name:'NDK Meydanı (Ulusal Kültür Sarayı)',coords:[23.3188, 42.6845],wiki:'https://en.wikipedia.org/wiki/National_Palace_of_Culture',note:'Sosyalist dönemin en büyük kamusal alan hamlesi. Bugün boş, rüzgarlı, biraz hüzünlü. Otur ve uzun bak.',dur:'45 dk',tags:['MUTLAKA','ÜCRETSİZ']},
+          {name:'Vitosha Bulvarı',coords:[23.3197, 42.6900],wiki:'https://en.wikipedia.org/wiki/Vitosha_Boulevard',note:'Şehrin ana yürüyüş aksı. Tüketim+kamusal alan dönüşümünü görmek için bir uçtan diğerine yürü.',dur:'30 dk',tags:['ÜCRETSİZ']},
+          {name:'Sv. Aleksandar Nevski Katedrali',coords:[23.3328, 42.6958],wiki:'https://en.wikipedia.org/wiki/Alexander_Nevsky_Cathedral,_Sofia',note:'Dışarıdan yeterli — ölçeği ile şehrin skyline\'ı içindeki yeri asıl mesele.',dur:'20 dk',tags:['ÜCRETSİZ']},
+        ]},
+        {label:'AKŞAM',spots:[
+          {name:'Merkezdeki Mehana',coords:[23.3219, 42.6977],note:'Yerel bira (Zagorka veya Shumensko) + kebapche. Ucuz, samimi, kalabalık değil.',dur:'1–2 saat',tags:['YEMEKLİK']},
+        ]},
+      ]
+    },
+    readA:{leg:'Sofya\'da iken & Sofya → Niş yolunda',items:[
+      {t:'book',title:'Street Without a Name',auth:'Kapka Kassabova · 2008',len:'Sofia bölümleri seçilebilir',note:'Sofya\'da büyüyen bir Bulgar kadının post-komünizm memoir\'ı. Şehrin kaybolmuş mekânlarını kişisel dille anlatıyor.'},
+      {t:'podcast',title:'Ottoman History Podcast — Balkan Cities',auth:'ottomanhistorypodcast.com',len:'2–3 bölüm · ~45 dk/bölüm',note:'Camii-kilise üçgenini dolaşmadan önce bir bölüm dinlemek bağlamı katlar.'},
+    ]},
+    readB:{leg:'Sofya\'da iken & Sofya → Leuven Uçuşu · Solo',items:[
+      {t:'book',title:'Street Without a Name',auth:'Kapka Kassabova · 2008',len:'Sofia bölümleri seçilebilir',note:'Solo ziyarette öğleden sonra kafede oku. Şehrin kaybolmuş mekânlarını kişisel dille anlatıyor.'},
+      {t:'podcast',title:'Ottoman History Podcast — Balkan Cities',auth:'ottomanhistorypodcast.com',len:'2–3 bölüm · uçuşta',note:'Sofya\'dan Leuven uçuşunda dinle — yaklaşık 3 saat, tam oturuyor.'},
+    ]},
+    transA:[
+      {leg:'İstanbul → Sofya',opts:[
+        {label:'TREN',val:'Bosphorus Express',price:'~€35–50'},
+        {label:'FLİXBUS',val:'Gece otobüsü',price:'~€15–25'},
+        {label:'UÇUŞ',val:'Pegasus / Wizz',price:'~€30–60'},
+      ],note:'InterRail bu segment için geçerli değil (Türkiye dahil değil). Tren romantik; otobüs ucuz.'},
+    ],
+    transB:[
+      {leg:'Sofya → Leuven (Eşine Gidiş)',opts:[
+        {label:'RYANAIR',val:'Sofia (SOF) → Brussels Charleroi (CRL)',price:'~€20–60 · direkt'},
+        {label:'WIZZ AIR',val:'Sofia → Brüksel',price:'~€25–70'},
+        {label:'TREN+TREN',val:'Sofia → Belgrad → Frankfurt → Brüksel',price:'Çok uzun, uçuş tercih et'},
+      ],note:'Sofya\'dan Charleroi\'ya 2.5 saat. CRL\'den Leuven\'e tren ~1 saat. Ryanair bu segment için açık kazanan.'},
+      {leg:'Konaklama (Rota B · 2 Kişi)',opts:[
+        {label:'PANSİYON',val:'Merkez pansiyon veya küçük otel · özel oda',price:'~€30–50/gece'},
+        {label:'AIRBNB',val:'Daire kiralama · daha fazla alan',price:'~€35–60/gece'},
+        {label:'NOT',val:'Hostel yatakhane 2 kişi için uygun değil',price:'Özel oda tercih edin'}
+      ],note:'Sofya ucuz — 2 kişi için özel odalı bir pansiyon hostel yatakhanesinden çok daha mantıklı ve benzer fiyat.'},
+    ],
+  },
+  {
+    id:'nis',name:'Niş',country:'Sırbistan',emoji:'💀', coords:[21.8958, 43.3209],
+    durA:'3–4 Saat Geçiş · Pazar',durB:'3–4 Saat Geçiş · Eşinle',
+    lenses:{
+      orient:'Sofya–Belgrad hattı Niş üzerinden geçer. Bu hat 19. yüzyılda Osmanlı ve Avusturya arasındaki ilk demiryolu köprüsüydü. Geçtiğin ray tarihin kendisi.',
+      empire:'Roma, Bizans, Osmanlı, Sırp milliyetçiliği — dört imparatorluğun kesişim noktası. Kelle Kulesi: 1809 isyanından sonra kesilen 952 kelle ile inşa ettirildi. Avrupa\'da başka benzeri yok.',
+      decompress:'Kısa ama yoğun. Kafayı boşaltmak için değil, anlık ağırlaşmak için. Kule önünde 10 dakika yeterli — sonra devam edersin.',
+      inbetween:'Sırbistan\'ın ikinci büyük şehri ama turistik haritada neredeyse yok. Bu yokluğun içinde şehir kendi halinde yaşıyor.',
+    },
+    prog:{
+      intro:'Kısa bir durak — istasyondan yürüme mesafesinde her şey. 3 saatte tümü görülebilir.',
+      sections:[
+        {label:'DURAK PROGRAMI',spots:[
+          {name:'Niş Kalesi',coords:[21.8953, 43.3258],wiki:'https://en.wikipedia.org/wiki/Ni%C5%A1_Fortress',note:'Osmanlı yapımı büyük kale, Nişava nehri üzerinde. İçinde çay bahçeleri var — otur, dinlen.',dur:'45 dk',tags:['MUTLAKA','ÜCRETSİZ']},
+          {name:'Kelle Kulesi (Ćele Kula)',coords:[21.9238, 43.3119],wiki:'https://en.wikipedia.org/wiki/Skull_Tower',note:'1809 Sırp isyanından sonra kesilen 952 kelle ile inşa ettirildi. Sert bir yüzleşme — geçmeden geçme.',dur:'20 dk',tags:['MUTLAKA','~€2']},
+          {name:'Konstantinüs Doğum Yeri (Mediana)',coords:[21.9467, 43.3106],wiki:'https://en.wikipedia.org/wiki/Mediana_(Ni%C5%A1)',note:'Roma İmparatoru I. Konstantinüs burada doğdu. Hristiyanlığın imparatorluk dini haline geldiği dönüşümün başlangıç noktası.',dur:'20 dk',tags:['ÜCRETSİZ']},
+          {name:'Çarşı + Ćevapi',coords:[21.8958, 43.3209],note:'Şehir merkezinde dur, yerel ćevapi ye. ~€4.',dur:'30 dk',tags:['YEMEKLİK']},
+        ]},
+      ]
+    },
+    readA:{leg:'Sofya → Niş → Belgrad · Gündüz · ~5–6 saat toplam',items:[
+      {t:'podcast',title:'The Rest is History — Constantine the Great',auth:'Tom Holland & Dominic Sandbrook',len:'2 bölüm · ~100 dk',note:'Constantine\'nin Niş\'te doğduğunu ve imparatorluğu nasıl dönüştürdüğünü anlatıyor. Kaleye varmadan dinle.'},
+      {t:'book',title:'Black Lamb and Grey Falcon — Sırbistan bölümü',auth:'Rebecca West · 1941',len:'Seçilebilir bölüm',note:'1937\'de Yugoslavya yolculuğu. Kelle Kulesi\'ne ulaşmadan o bölümü okumak çok farklı hissettiriyor.'},
+    ]},
+    readB:{leg:'Belgrad → Niş → Sofya · Gündüz · Eşinle',items:[
+      {t:'podcast',title:'The Rest is History — Constantine the Great',auth:'Tom Holland & Dominic Sandbrook',len:'2 bölüm · ~100 dk',note:'Belgrad\'dan Niş\'e trende birlikte dinleyin. İstasyona inince Konstantinüs anıtını başka gözlerle okursunuz.'},
+      {t:'book',title:'Dayanılmaz Varlığın Hafifliği',auth:'Milan Kundera · 1984',len:'Sofya\'ya tren yolunda başlayın',note:'Prag\'ta hissedilen her şeyin yazıya dökülmüş hali. Niş\'ten Sofya\'ya giderken başlamak için iyi bir an.'},
+    ]},
+    transA:[
+      {leg:'Sofya → Belgrad (Niş üzerinden)',opts:[
+        {label:'TREN',val:'Direkt hat',price:'~€20–30 (InterRail)'},
+        {label:'FLİXBUS',val:'Sofya–Belgrad',price:'~€15–25'},
+        {label:'DİKKAT',val:'Sınır ve Altyapı Rötarları',price:'Olası'},
+      ],note:'Sınır kontrolleri ve Balkanlardaki altyapı çalışmaları nedeniyle bu hat ciddi rötarlara açıktır. Niş aktarması için B planı olarak otobüs seçeneklerini el altında tutun.'},
+    ],
+    transB:[
+      {leg:'Belgrad → Sofya (Niş üzerinden)',opts:[
+        {label:'TREN',val:'Direkt hat',price:'~€20–30 (InterRail)'},
+        {label:'FLİXBUS',val:'Belgrad–Sofya',price:'~€15–25'},
+        {label:'DİKKAT',val:'Sınır ve Altyapı Rötarları',price:'Olası'},
+      ],note:'Sınır kontrolleri ve Balkan altyapı çalışmaları nedeniyle bu hat ciddi rötarlara açıktır. Otobüs alternatifini yedekte bekletmek güvenlidir.'},
+    ],
+  },
+  {
+    id:'belgrad',name:'Belgrad',country:'Sırbistan',emoji:'🏰', coords:[20.4489, 44.7866],
+    durA:'1 Gece · Pazar–Pazartesi',durB:'1 Gece · Eşinle',
+    lenses:{
+      orient:'Doğu ile batının kavşağında, savaşların birikimiyle şekillenmiş bir başkent. Orient Express Belgrad\'ı geçerdi — bu şehir her zaman "ara durak" olmayı reddetti.',
+      empire:'Kalemegdan\'da her taşın altında farklı bir devlet var. Osmanlı, Habsburg, Yugoslav katmanları yan yana. Bu çakışma başka yerde bu kadar net görünmüyor.',
+      decompress:'Belgrad sert ama misafirperver. Yalnız gezmek burada doğal hissettiriyor. Splav\'da bir bira, nehir manzarası — kafa kendiliğinden boşalıyor.',
+      inbetween:'Avrupa başkentleri içinde en az kategorize edilebilen şehir. Bu kararsızlık şehrin karakterinin kendisi. Bazı insanlar bu yüzden geri döner.',
+    },
+    prog:{
+      intro:'Yürünebilir ve büyük. Eski şehir 1 günde dolaşılır. Novi Beograd ek yürüyüş ister.',
+      sections:[
+        {label:'SABAH — KALE VE NEHRE BAKIŞ',spots:[
+          {name:'Kalemegdan Kalesi',coords:[20.4500, 44.8236],wiki:'https://en.wikipedia.org/wiki/Kalemegdan',note:'Roma, Bizans, Osmanlı, Habsburg, Yugoslav katmanları iç içe. Tuna ve Sava\'nın birleştiği noktayı uzun izle — bu şehrin tüm tarihi o suda.',dur:'1.5 saat',tags:['MUTLAKA','ÜCRETSİZ']},
+          {name:'Askerî Müze (Kale İçi)',coords:[20.4497, 44.8219],wiki:'https://en.wikipedia.org/wiki/Military_Museum,_Belgrade',note:'Osmanlı silahlarından Partizan tüfeklerine kadar savaş tarihi. Seçici ziyaret yeterli.',dur:'45 dk',tags:['MÜZE','~€3']},
+        ]},
+        {label:'ÖĞLE — KAMUSAL AKS',spots:[
+          {name:'Knez Mihailova Caddesi',coords:[20.4564, 44.8178],wiki:'https://en.wikipedia.org/wiki/Knez_Mihailova_Street',note:'19. yüzyıl Sırp modernleşmesinin ana yaya aksı. Hem alışveriş hem kentsel tarih — başından sonuna yürü.',dur:'30 dk',tags:['ÜCRETSİZ']},
+          {name:'Ulusal Müze',coords:[20.4597, 44.8166],wiki:'https://en.wikipedia.org/wiki/National_Museum_in_Belgrade',note:'Balkan tarihinin en kapsamlı koleksiyonlarından biri. Yeni restore edildi. Seçici gir.',dur:'1–1.5 saat',tags:['MÜZE','~€5']},
+        ]},
+        {label:'ÖĞLEDEN SONRA — SOSYALİST DOKU',spots:[
+          {name:'Novi Beograd',coords:[20.4172, 44.8136],wiki:'https://en.wikipedia.org/wiki/Novi_Beograd',note:'Eski köprüden geçip blok konutların arasında yürü. Sosyalist ütopya planlamasının dokusu — ölçek çarpıcı. 1 saatlik yürüyüş yeterli.',dur:'1 saat',tags:['MUTLAKA','ÜCRETSİZ']},
+        ]},
+        {label:'AKŞAM',spots:[
+          {name:'Skadarlija',coords:[20.4644, 44.8169],wiki:'https://en.wikipedia.org/wiki/Skadarlija',note:'Şehrin Bohemien çeyreği. Taş kaldırımlar, kafeler, canlı müzik. Tek başına rahat.',dur:'2 saat',tags:['YEMEKLİK']},
+          {name:'Splav (Yüzen Barlar)',coords:[20.4375, 44.8197],note:'Tuna kıyısındaki yüzen barlar — garip ve özgün bir Belgrad fenomeni.',dur:'1 saat',tags:[]},
+        ]},
+      ]
+    },
+    readA:{leg:'Belgrad → Budapeşte · Gece Treni · ~7–8 saat',items:[
+      {t:'book',title:'Nostalji Bakkaliyesi',auth:'Dubravka Ugrešić · 1996',len:'~220 sayfa · bir gecede biter',note:'Yugoslav çözülmesini kişisel nesneler üzerinden anlatan sürgün romanı. Trende başla, Budapeşte\'ye girerken bitir.'},
+      {t:'podcast',title:'Hardcore History — Blueprint for Armageddon (Bölüm 1)',auth:'Dan Carlin',len:'~5 saat · taksitle',note:'WWI\'ın Balkan kıvılcımını anlatıyor. Kalemegdan\'ı gördükten sonra çok farklı hissedilir.'},
+      {t:'film',title:'Underground',auth:'Emir Kusturica · 1995 · 170 dk',len:'Gece treninde',note:'Yugoslavya\'nın 50 yılı absürd trajikomedi diliyle. Palme d\'Or. Uzun ama tren geceleri için ideal.'},
+    ]},
+    readB:{leg:'Budapeşte → Belgrad · Gece Treni · ~7–8 saat · Eşinle',items:[
+      {t:'film',title:'Underground',auth:'Emir Kusturica · 1995 · 170 dk',len:'Gece treninde birlikte izleyin',note:'Yüksek sesle gülebileceğiniz, sonra da sessiz kalabileceğiniz bir film. Yugoslav trajedisini absürd dille anlatıyor.'},
+      {t:'podcast',title:'Hardcore History — Blueprint for Armageddon (Bölüm 1)',auth:'Dan Carlin',len:'Film bittikten sonra devam',note:'Kalemegdan\'ı gördükten sonra Balkan savaş tarihinin bu bölümü çok daha somut hissedilir.'},
+    ]},
+    transA:[
+      {leg:'Belgrad → Budapeşte',opts:[
+        {label:'GECE TRENİ',val:'Rezervasyon şart',price:'InterRail + ~€15 rez'},
+        {label:'FLİXBUS',val:'Gündüz/gece sefer',price:'~€18–30'},
+        {label:'RYANAIR',val:'Belgrad–Budapeşte yok',price:'Tren veya otobüs tercih'},
+      ],note:'Gece treni hem konaklama hem yolculuk. Flixbus daha ucuz ama gece treni bu rotaya değer.'},
+    ],
+    transB:[
+      {leg:'Budapeşte → Belgrad',opts:[
+        {label:'GECE TRENİ',val:'Rezervasyon şart',price:'InterRail + ~€15 rez'},
+        {label:'FLİXBUS',val:'Gündüz/gece sefer',price:'~€18–30'},
+        {label:'RYANAIR',val:'Budapeşte–Belgrad',price:'~€25–60 · bak'},
+      ],note:''},
+      {leg:'Konaklama (Rota B · 2 Kişi)',opts:[
+        {label:'PANSİYON',val:'Stari Grad çevresinde özel oda',price:'~€35–55/gece'},
+        {label:'AIRBNB',val:'Daire · Belgrad\'da çok seçenek var',price:'~€40–65/gece'},
+        {label:'NOT',val:'Belgrad\'da pansiyon kültürü güçlü',price:'Sobe (oda kiralama) tabelalarına bak'}
+      ],note:'Belgrad Avrupa\'nın en ucuz başkentlerinden biri — 2 kişi için özel oda fiyatı kişi başı hostel yatakhanesinden çok farklı değil.'},
+    ],
+  },
+  {
+    id:'budapeste',name:'Budapeşte',country:'Macaristan',emoji:'🧡', coords:[19.0402, 47.4979],
+    durA:'1 Gece · Salı',durB:'1 Gece · Eşinle',
+    lenses:{
+      orient:'Keleti Garı Orient Express\'in sembolik duraklarından biri. Bu istasyonda bir süre otur — peron taşları o trenleri hatırlıyor.',
+      empire:'Habsburg\'un en görkemli prova şehri. Andrássy Bulvarı Viyana\'dan önce geldi; taslağı bitmiş eserden önce okumak gibi. Terror Háza ise iki totaliter sistemin belgesi.',
+      decompress:'Ruin barlar yalnız gezginler için biçilmiş kaftan. Kimse seni tanımıyor, müzik var, oturuyorsun. Bu şehirde yalnızlık bunaltmıyor.',
+      inbetween:'Orta Avrupa\'nın en travmatik 20. yüzyılını yaşayan şehirlerinden biri. Sofya ve Belgrad\'dan sonra buraya gelmek, Balkan\'dan Orta Avrupa\'ya geçişi hissettiriyor.',
+    },
+    prog:{
+      intro:'Büyük bir şehir ama merkez yürünebilir. Pest tarafı kültürel ağırlık, Buda tarafı kale ve panorama.',
+      sections:[
+        {label:'SABAH — PAZAR VE NEHIR',spots:[
+          {name:'Nagy Vásárcsarnok (Büyük Pazar Salonu)',coords:[19.0585, 47.4874],wiki:'https://en.wikipedia.org/wiki/Great_Market_Hall,_Budapest',note:'Neo-Gotik demir-cam mimarisi + yerel kahvaltı. Sabah erken git, turistler gelmeden. Tezgahlar yerel.',dur:'1 saat',tags:['MUTLAKA','ÜCRETSİZ giriş']},
+          {name:'Duna Kıyısı Yürüyüşü',coords:[19.0490, 47.4980],note:'Lánchíd (Zincir Köprü) çevresinde yürüyüş. Budapeşte\'nin silueti nehir kenarından okunur.',dur:'30 dk',tags:['ÜCRETSİZ']},
+        ]},
+        {label:'ÖĞLE — KAMUSAL AKS',spots:[
+          {name:'Andrássy Bulvarı',coords:[19.0620, 47.5060],wiki:'https://en.wikipedia.org/wiki/Andr%C3%A1ssy_Avenue',note:'UNESCO listesi. Habsburg\'un bilinçli kamusal alan üretiminin ders kitabı örneği. Hősök tere\'ye (Kahramanlar Meydanı) kadar yürü.',dur:'1 saat',tags:['MUTLAKA','ÜCRETSİZ']},
+          {name:'Hősök Tere (Kahramanlar Meydanı)',coords:[19.0778, 47.5149],wiki:'https://en.wikipedia.org/wiki/Heroes%27_Square,_Budapest',note:'Macaristan\'ın kuruluşunu simgeleyen büyük meydan. Andrássy\'nin ucundaki kentsel vurgu.',dur:'20 dk',tags:['ÜCRETSİZ']},
+        ]},
+        {label:'ÖĞLEDEN SONRA — MÜZELERDEN BİRİ',spots:[
+          {name:'Terror Háza',coords:[19.0653, 47.5068],wiki:'https://en.wikipedia.org/wiki/House_of_Terror',note:'Nazi ve Sovyet totalitarizmi belgeleyen müze. 20. yüzyıl Orta Avrupa tarihinin en çarpıcı sunumu. Ağırdır, girmeye değer.',dur:'1.5–2 saat',tags:['MÜZE','~€15']},
+          {name:'Budavári Palota Tarih Müzesi',coords:[19.0396, 47.4962],wiki:'https://en.wikipedia.org/wiki/Buda_Castle',note:'Buda Kalesi içinde. Roma\'dan Osmanlı\'ya Budapeşte katmanları. Kale panoraması ücretsiz.',dur:'1 saat',tags:['MÜZE','~€6']},
+        ]},
+        {label:'AKŞAM — RUİN BAR KÜLTÜRÜ',spots:[
+          {name:'Szimpla Kert',coords:[19.0631, 47.4970],wiki:'https://en.wikipedia.org/wiki/Szimpla_Kert',note:'Ruin Bar kültürünün kökeni — yıkık bina içinde açık bar. Tek başına saatlerce kaybolunur.',dur:'1.5–2 saat',tags:[]},
+          {name:'Kazinczy Caddesi çevresi',coords:[19.0630, 47.4975],wiki:'https://en.wikipedia.org/wiki/Jewish_quarter_of_Budapest',note:'Yahudi Çeyreği. Çok sayıda ruin bar, kafe, restoran. Geceye bırak.',dur:'serbest',tags:[]},
+        ]},
+      ]
+    },
+    readA:{leg:'Budapeşte → Bratislava → Viyana · ~4 saat',items:[
+      {t:'book',title:'Günsiz (Fatelessness) — İlk Bölüm',auth:'Imre Kertész · Nobel 2002',len:'İlk 50 sayfa · ~1 saat',note:'Budapeşte\'den ayrılış sahnesiyle başlıyor. Trende şehirden uzaklaşırken oku.'},
+      {t:'podcast',title:'Revolutions — Hungarian Revolution of 1848',auth:'Mike Duncan · revolutionspodcast.com',len:'3–4 bölüm · ~2 saat',note:'Andrássy\'yi gördükten sonra Habsburg-Macar gerilimini anlatan bu bölümleri dinle.'},
+    ]},
+    readB:{leg:'Bratislava → Budapeşte & Budapeşte\'de · Eşinle',items:[
+      {t:'book',title:'Günsiz (Fatelessness) — İlk Bölüm',auth:'Imre Kertész · Nobel 2002',len:'İlk 50 sayfa · Terror Háza öncesi',note:'Terror Háza\'ya girmeden önce ikisi de ilk bölümü okusun. Müzeden çıkınca farklı bir sessizlik olacak.'},
+      {t:'podcast',title:'Revolutions — Hungarian Revolution of 1848',auth:'Mike Duncan · revolutionspodcast.com',len:'Kalan bölümler · Belgrad treninde devam',note:'Andrássy\'yi gezdikten sonra devam edin. Belgrad gece trenine kadar biter.'},
+    ]},
+    transA:[
+      {leg:'Budapeşte → Viyana',opts:[
+        {label:'TREN',val:'2.5 saat, sık sefer',price:'InterRail / ~€20–30'},
+        {label:'FLİXBUS',val:'3–4 saat',price:'~€10–18'},
+        {label:'RYANAIR',val:'Direk yok',price:'Tren çok daha mantıklı'},
+      ],note:'Bratislava\'ya ara durak olarak 2 saat eklenebilir — tren ücretsiz Bratislava\'ya geçer.'},
+    ],
+    transB:[
+      {leg:'Viyana → Budapeşte',opts:[
+        {label:'TREN',val:'2.5 saat, sık sefer',price:'InterRail / ~€20–30'},
+        {label:'FLİXBUS',val:'3–4 saat',price:'~€10–18'},
+        {label:'RYANAIR',val:'Viyana–Budapeşte',price:'~€30–70 · ara değer'},
+      ],note:'Bratislava ara durak için Viyana\'dan önce veya sonra kolayca eklenir.'},
+      {leg:'Konaklama (Rota B · 2 Kişi)',opts:[
+        {label:'BUTIK OTEL',val:'Pest tarafı · küçük aile otelleri',price:'~€55–80/gece'},
+        {label:'AIRBNB',val:'Yahudi Çeyreği veya Belváros',price:'~€50–75/gece'},
+        {label:'PANSİYON',val:'Özel oda, kahvaltı dahil seçenekler var',price:'~€45–70/gece'}
+      ],note:'Budapeşte\'de 2 kişilik özel oda fiyatları makul. Ruin bar bölgesine yakın (Kazinczy/Dohány çevresi) konaklama pratik.'},
+    ],
+  },
+  {
+    id:'bratislava',name:'Bratislava',country:'Slovakya',emoji:'🏯', coords:[17.1077, 48.1486],
+    durA:'2–3 Saat Öğle Durağı · Çarşamba',durB:'2–3 Saat Öğle Durağı · Eşinle',
+    lenses:{
+      orient:'Viyana ile Budapeşte arasında sıkışmış bir başkent. Orient Express\'in gölgesinde kalmış ama hattın tam üzerinde.',
+      empire:'"Pozsony" adıyla Macar krallarının taç giydiği şehir. Bugünkü sadeliği bu görkemli geçmişiyle tuhaf bir kontrast.',
+      decompress:'İki büyük şehir arasında nefes alma durağı. Beklentisiz girilir, yürünür, çıkılır. Bu rahatlık bazen en iyi anları üretir.',
+      inbetween:'Avrupa\'nın en küçük başkentlerinden biri. UFO köprüsünün absürdlüğü şehrin kendini ciddiye almadığının işareti.',
+    },
+    prog:{
+      intro:'Küçük ve kompakt. 2 saatte her şey görülebilir. Budapeşte-Viyana arasında serbest bir öğle.',
+      sections:[
+        {label:'2 SAATLİK DURAK',spots:[
+          {name:'Bratislava Kalesi',coords:[17.0999, 48.1415],wiki:'https://en.wikipedia.org/wiki/Bratislava_Castle',note:'Tuna\'ya ve üç ülkenin sınırına bakan panoramik kale. Habsburg ve Orta Çağ katmanları. Bahçede otur.',dur:'45 dk',tags:['MUTLAKA','~€10']},
+          {name:'Staré Mesto (Eski Şehir)',coords:[17.1084, 48.1432],wiki:'https://en.wikipedia.org/wiki/Old_Town,_Bratislava',note:'Küçük, yürünebilir, baroque sokaklar. Touristik ama keyifli. Başından sonuna yürü.',dur:'30 dk',tags:['ÜCRETSİZ']},
+          {name:'UFO Köprüsü (SNP Köprüsü)',coords:[17.1046, 48.1367],wiki:'https://en.wikipedia.org/wiki/SNP_Bridge',note:'Sosyalist modernizmin absürd mühendislik eseri. İçinden geçerek Tuna\'nın diğer yakasına bak.',dur:'15 dk',tags:['ÜCRETSİZ']},
+          {name:'Bryndzové Halušky',coords:[17.1084, 48.1432],note:'Slovakya\'nın ulusal yemeği — peynirli gnocchi ve domuz derisi. Eski şehirde herhangi bir lokantada.',dur:'30 dk',tags:['YEMEKLİK','~€8']},
+        ]},
+      ]
+    },
+    readA:{leg:'Bratislava → Viyana · ~1 saat',items:[
+      {t:'book',title:'Satranç (Schachnovelle)',auth:'Stefan Zweig · 1942',len:'~90 sayfa · 1.5 saat',note:'Zweig\'ın son eseri; Gestapo işkencesinden kurtulan bir adam ve satranç. Kısa ama yoğun. Viyana\'ya varırken okunursa şehri başka gözlerle karşılarsın.'},
+    ]},
+    readB:{leg:'Viyana → Bratislava · ~1 saat · Eşinle',items:[
+      {t:'podcast',title:'Revolutions — Hungarian Revolution of 1848',auth:'Mike Duncan · revolutionspodcast.com',len:'İlk 1–2 bölüm · Bratislava\'da başla',note:'Bratislava\'dan Budapeşte\'ye giderken Habsburg-Macar gerilimini anlatan bu bölümleri birlikte dinleyin. Andrássy\'ye varınca bağlam oturmuş olur.'},
+    ]},
+    transA:[{leg:'Budapeşte → Bratislava → Viyana',opts:[{label:'TREN',val:'İki ayrı bilet ya da direkt',price:'InterRail dahil'},{label:'FLİXBUS',val:'Direkt sefer var',price:'~€8–15'},{label:'RYANAIR',val:'Uygun değil',price:''}],note:'Bratislava\'yı durak olarak eklemek InterRail ile ücretsiz.'}],
+    transB:[{leg:'Viyana → Bratislava → Budapeşte',opts:[{label:'TREN',val:'İki ayrı bilet ya da direkt',price:'InterRail dahil'},{label:'FLİXBUS',val:'Direkt sefer var',price:'~€8–15'},{label:'RYANAIR',val:'Uygun değil',price:''}],note:''}],
+  },
+  {
+    id:'viyana',name:'Viyana',country:'Avusturya',emoji:'🎻', coords:[16.3738, 48.2082],
+    durA:'Yarım Gün + Gece · Perşembe',durB:'1 Gece · Eşinle',
+    lenses:{
+      orient:'Viyana Orient Express\'in nihai Batı durağıydı. Doğudan gelince bu şehir hem kapanış hem köprü. Railjet buradan Prag\'a gidiyor — Habsburg\'un iki başkenti arasındaki son tren.',
+      empire:'Ringstrasse Avrupa\'nın en bilinçli kamusal alan projesi. Franz Joseph 1857\'de surları yıktırıp devlet kurumlarını tek bir temsil aksında dizdi. Budapeşte\'nin taslağını gördükten sonra burayı okumak çok daha zengin.',
+      decompress:'Kaffehaus\'ta bir saat. Kimse seni çıkarmaya çalışmaz. Şehrin temposuna kapılma — kafeni bul, Nightjet\'e kadar dinlen.',
+      inbetween:'Doğudan gelince net bir geçiş fark edilir: mimaride temizlik, kaldırımlarda düzen, fiyatlarda sertlik. Bu kırılmayı hissetmek rotanın bir parçası.',
+    },
+    prog:{
+      intro:'Yarım gün için Ringstrasse hattı yeterli. Tam gün varsa sosyal konutlara uzanılabilir.',
+      sections:[
+        {label:'SABAH — NASCHMARKT ve RING',spots:[
+          {name:'Naschmarkt',coords:[16.3615, 48.1985],wiki:'https://en.wikipedia.org/wiki/Naschmarkt',note:'Viyana\'nın en iyi pazar kültürü. Sabah açık, öğleye kadar canlı. Kahvaltı ve yürüyüş.',dur:'1 saat',tags:['MUTLAKA','ÜCRETSİZ']},
+          {name:'Ringstrasse Yürüyüşü',coords:[16.3600, 48.2050],wiki:'https://en.wikipedia.org/wiki/Ringstra%C3%9Fe',note:'Parlamentodan Operaya, Rathaus\'a kadar yürü. Habsburg siyasi sembolizminin tümü bu aksda.',dur:'1.5 saat',tags:['MUTLAKA','ÜCRETSİZ']},
+        ]},
+        {label:'ÖĞLE — KAFFEHAUS',spots:[
+          {name:'Cafe Central veya Cafe Landtmann',coords:[16.3653, 48.2104],wiki:'https://en.wikipedia.org/wiki/Caf%C3%A9_Central',note:'Viyana Kaffehaus kültürü — saatlerce oturabilirsin, garson seni bırakmaz. Kitap, defter veya sadece pencere.',dur:'1–2 saat',tags:['MUTLAKA']},
+        ]},
+        {label:'ÖĞLEDEN SONRA — SOSYAL VEYA SANATSAL KATMAN',spots:[
+          {name:'Karl-Marx-Hof',coords:[16.3644, 48.2514],wiki:'https://en.wikipedia.org/wiki/Karl-Marx-Hof',note:'"Kızıl Viyana"nın 1 kilometrelik ikonik sosyal konut projesi. Belgrad\'daki Novi Beograd ile ideolojik mekan üretimi kıyaslaması yapmak için ufuk açıcı.',dur:'45 dk',tags:['MUTLAKA','ÜCRETSİZ']},
+          {name:'Kunsthistorisches Museum (KHM)',coords:[16.3614, 48.2038],wiki:'https://en.wikipedia.org/wiki/Kunsthistorisches_Museum',note:'Brueghel ve Vermeer salonu için gir. Tüm müzeye girme, yorucu. Sadece 1. kattaki Hollanda/Flaman odaları.',dur:'1 saat',tags:['MÜZE','~€21']},
+        ]},
+      ]
+    },
+    readA:{leg:'Viyana → Prag · Railjet · ~4 saat',items:[
+      {t:'book',title:'Dönüşüm (Die Verwandlung)',auth:'Franz Kafka · 1915',len:'~60 sayfa · 1 saat',note:'Viyana\'dan Prag\'a giden trende Kafka\'yı oku. Kısa ve sarsıcı. Prag\'a varınca şehri başka gözlerle karşılarsın — bu hikayenin soluğu o sokaklarda hâlâ var.'},
+      {t:'podcast',title:'The Rest is History — End of the Habsburg Empire',auth:'Tom Holland & Dominic Sandbrook',len:'2–3 bölüm · ~2 saat',note:'Ringstrasse\'yi gördükten sonra dinle. Habsburg\'un çöküşü Prag\'da da derin izler bıraktı.'},
+      {t:'film',title:'Before Sunrise',auth:'Richard Linklater · 1995 · 101 dk',len:'Trende indir ve izle',note:'Viyana\'ya giden trende başlayan bir aşk hikayesi. Tren yolculuğunun ruhunu tam yakalıyor.'},
+    ]},
+    readB:{leg:'Prag → Viyana · Railjet · ~4 saat · Eşinle',items:[
+      {t:'film',title:'Before Sunrise',auth:'Richard Linklater · 1995 · 101 dk',len:'Trende birlikte izleyin',note:'Bir çift trende seyahat ederken geçiyor. Siz de trende olacaksınız, aynı manzara. Viyana\'ya tam zamanında varırsınız.'},
+      {t:'book',title:'Satranç (Schachnovelle)',auth:'Stefan Zweig · 1942',len:'~90 sayfa · trende',note:'Bratislava molasına kadar biter. Kısa, yoğun, Viyana ruhuna uygun.'},
+    ]},
+    transA:[{leg:'Viyana → Prag',opts:[{label:'RAİLJET',val:'Direkt · çok konforlu',price:'InterRail / ~€20–35'},{label:'FLİXBUS',val:'~4.5 saat',price:'~€10–20'},{label:'RYANAIR',val:'Viyana–Prag yok doğrudan',price:'Tren çok daha iyi'}],note:'Railjet Viyana→Prag en iyi seçenek. Hızlı, konforlu, Bohemya manzarası muhteşem.'}],
+    transB:[{leg:'Prag → Viyana',opts:[{label:'RAİLJET',val:'Direkt · çok konforlu',price:'InterRail / ~€20–35'},{label:'FLİXBUS',val:'~4.5 saat',price:'~€10–20'},{label:'RYANAIR',val:'Prag–Viyana yok doğrudan',price:'Tren çok daha iyi'}],note:'Railjet Prag→Viyana sabah erken kalkıp Viyana\'ya öğlen varmayı sağlar.'},
+    {leg:'Konaklama (Rota B · 2 Kişi)',opts:[
+      {label:'NIGHTJET',val:'Brüksel→Viyana gece treninde geçer',price:'Konaklama yerine sayılır'},
+      {label:'BUTIK OTEL',val:'Naschmarkt çevresi veya 6. bölge',price:'~€70–110/gece'},
+      {label:'AIRBNB',val:'Daire — Viyana\'da çok seçenek',price:'~€65–100/gece'}
+    ],note:'Viyana en pahalı durak. Nightjet\'le gece treninde geliyorsanız konaklama gerekmeyebilir.'}],
+  },
+  {
+    id:'prag',name:'Prag',country:'Çekya',emoji:'🏰', coords:[14.4378, 50.0755],
+    durA:'1 Gece · Perşembe',durB:'İlk Durak · Eşinle · Pazartesi',
+    lenses:{
+      orient:'Prag, Viyana\'dan önce Habsburg\'un başkentiydi. Bu iki şehir arasındaki Railjet seferi, imparatorluğun iki merkezini birbirine bağlayan en eski hatlardan biri üzerinde gidiyor.',
+      empire:'Rudolf II burayı imparatorluk merkezi yaptı. Gotik, Rönesans ve Barok katmanlar iç içe geçmiş — Orta Avrupa\'nın en yoğun mimari birikimi. Josefov ise Avrupa\'nın en iyi korunmuş Yahudi çeyreği; Osmanlı ve Habsburg dönemlerini birlikte taşıyor.',
+      decompress:'Charles Köprüsü\'nü sabah 7\'de gez — neredeyse yalnızsın, sis Vltava\'nın üzerinde asılı. Bu şehir erken saatlerde sana ait. Öğleden sonra Letná parkından şehre yukarıdan bakıp zihni sıfırla.',
+      inbetween:'Ne tam Alman ne tam Slav. Kafka\'nın Almanca yazan Yahudi-Bohem kimliği bu ara-lığın en keskin ifadesi. Kadife Devrim\'den beri hem Doğu hem Batı Avrupa\'nın bir parçası — ama tam olarak ikisi de değil.',
+    },
+    prog:{
+      intro:'Merkez yürünebilir, köprü ve kale biraz yürüyüş ister. Charles Köprüsü\'nü kesinlikle sabah erken gez.',
+      sections:[
+        {label:'SABAH ERKENDEN — KÖPRÜ VE KALEYE ÇIKIŞ',spots:[
+          {name:'Karlův Most (Charles Köprüsü)',coords:[14.4114, 50.0865],wiki:'https://en.wikipedia.org/wiki/Charles_Bridge',note:'1357\'den kalma Gotik köprü. Sabah 7\'de neredeyse boş — sis, heykel sıraları, Vltava. Öğlen kalabalığı ile kıyaslanamaz.',dur:'45 dk',tags:['MUTLAKA','ÜCRETSİZ']},
+          {name:'Pražský Hrad (Prag Kalesi)',coords:[14.3986, 50.0893],wiki:'https://en.wikipedia.org/wiki/Prague_Castle',note:'Dünyanın en büyük şato kompleksi. Sv. Vít Katedrali\'nin içindeki vitraylar Mucha\'ya ait. Kale avlusundan şehir panoraması.',dur:'1.5 saat',tags:['MUTLAKA','~€15']},
+          {name:'Malá Strana (Küçük Taraf)',coords:[14.4036, 50.0880],wiki:'https://en.wikipedia.org/wiki/Mal%C3%A1_Strana',note:'Kale\'nin eteğindeki Barok mahalle. Dar sokaklar, küçük kafeler, turistik ama hâlâ insani.',dur:'30 dk',tags:['ÜCRETSİZ']},
+        ]},
+        {label:'ÖĞLE — YAHUDİ ÇEYREĞİ',spots:[
+          {name:'Josefov — Eski Yahudi Mezarlığı',coords:[14.4170, 50.0897],wiki:'https://en.wikipedia.org/wiki/Old_Jewish_Cemetery,_Prague',note:'15. yüzyıldan kalma, 12.000 mezar üst üste katmanlanmış. Avrupa\'da benzeri az — hem ürkütücü hem etkileyici.',dur:'45 dk',tags:['MUTLAKA','MÜZE']},
+          {name:'Josefov — Pinkas Sinagog',coords:[14.4165, 50.0894],wiki:'https://en.wikipedia.org/wiki/Pinkas_Synagogue',note:'Holokost\'ta hayatını kaybeden 77.000 Çek-Yahudi\'nin isminin duvarlara işlendiği abide. Sessiz kal.',dur:'30 dk',tags:['MÜZE','~€15 (çoklu bilet)']},
+          {name:'Maisel Sinagog',coords:[14.4188, 50.0889],wiki:'https://en.wikipedia.org/wiki/Maisel_Synagogue',note:'Yahudi tarihi müzesi olarak kullanılan 16. yüzyıl sinagog. Josefov bileti kapsar.',dur:'30 dk',tags:['MÜZE']},
+        ]},
+        {label:'ÖĞLEDEN SONRA — MEYDAN VE NEFES',spots:[
+          {name:'Staroměstské náměstí (Eski Şehir Meydanı)',coords:[14.4211, 50.0873],wiki:'https://en.wikipedia.org/wiki/Old_Town_Square,_Prague',note:'Astronomik saat (Orloj) her saat başı çalıyor — kitsch ama bir kez izle. Meydanın Gotik-Barok dokusu çok güçlü.',dur:'30 dk',tags:['MUTLAKA','ÜCRETSİZ']},
+          {name:'Václavské náměstí (Venceslas Meydanı)',coords:[14.4267, 50.0814],wiki:'https://en.wikipedia.org/wiki/Wenceslas_Square',note:'1968 Prag Baharı ve 1989 Kadife Devrim\'in sahnesi. Uzun bir bulvar — yürürken fotoğraflara bak.',dur:'20 dk',tags:['MUTLAKA','ÜCRETSİZ']},
+          {name:'Letná Parkı ve Metronom',coords:[14.4150, 50.0945],wiki:'https://en.wikipedia.org/wiki/Letn%C3%A1_Park',note:'Eski dev Stalin heykelinin yerine kurulan metronom. Vltava üzerindeki köprülerin dizilişini izlemek ve günün emperyal yükünü atmak için harika bir tepe.',dur:'45 dk',tags:['ÜCRETSİZ']},
+        ]},
+        {label:'AKŞAM',spots:[
+          {name:'Vinohrady veya Žižkov mahallesinde bira',coords:[14.4485, 50.0833],note:'Touristik merkezdeki barlara gitme. Žižkov işçi sınıfı mahallesi — yerel, ucuz, sahici.',dur:'1.5–2 saat',tags:['YEMEKLİK','~€5–8/bira']},
+        ]},
+      ]
+    },
+    readA:{leg:'Prag → Leuven · Uçuş veya tren · ~2–10 saat',items:[
+      {t:'book',title:'Dayanılmaz Varlığın Hafifliği',auth:'Milan Kundera · 1984',len:'~350 sayfa · 2 günde biter',note:'Prag Baharı 1968\'i arka plan alan aşk ve siyaset romanı. Prag\'da başla, Leuven\'e giderken bitir. Rotanın en doğru kapanış romanı.'},
+      {t:'podcast',title:'The Rest is History — Prague Spring & Velvet Revolution',auth:'Tom Holland & Dominic Sandbrook',len:'2 bölüm · ~100 dk',note:'Venceslas Meydanı\'nı gördükten sonra bu bölümleri dinle. Tarih aniden çok somut hissediliyor.'},
+      {t:'film',title:'Closely Watched Trains (Ostře sledované vlaky)',auth:'Jiří Menzel · 1966 · 92 dk',len:'Uçuşta veya trende',note:'Çek Yeni Dalga\'nın en iyi filmlerinden biri. İkinci Dünya Savaşı\'nda küçük bir tren istasyonunda geçiyor. Prag\'ı gördükten sonra izlemek çok farklı hissettiriyor.'},
+    ]},
+    readB:{leg:'Charleroi → Prag · Ryanair · Eşinle İlk Uçuş',items:[
+      {t:'podcast',title:'The Rest is History — Prague Spring & Velvet Revolution',auth:'Tom Holland & Dominic Sandbrook',len:'2 bölüm · ~100 dk · trende',note:'Leuven\'den Prag\'a tren yolculuğunun son 2 saatinde dinleyin. Nürnberg\'den sonra Bohemya\'ya girerken başlatmak için ideal an. Venceslas Meydanı\'na inince tarih çok somut hissediyor.'},
+      {t:'film',title:'Closely Watched Trains (Ostře sledované vlaky)',auth:'Jiří Menzel · 1966 · 92 dk',len:'Akşam otelde / hostel\'de',note:'Çek Yeni Dalga\'nın en iyi filmi. Prag\'ı gezdikten sonra akşam izleyin.'},
+    ]},
+    transA:[{leg:'Prag → Leuven (Brüksel üzerinden)',opts:[
+      {label:'RYANAIR',val:'Prag (PRG) → Brüksel Charleroi (CRL)',price:'~€20–60 · en pratik'},
+      {label:'TREN',val:'Prag → Nürnberg → Frankfurt → Brüksel',price:'InterRail / ~9–10 saat toplam'},
+      {label:'FLİXBUS',val:'Prag → Brüksel direkt',price:'~€25–45 · ~12 saat'},
+    ],note:'Ryanair burada gerçekten mantıklı — 2 saatte gidiyor, kabin boy çanta ile sorunsuz. CRL\'den Leuven\'e tren ~1 saat.'}],
+    transB:[{leg:'Leuven → Prag · Pazartesi · Eşinle İlk Adım',opts:[
+      {label:'TREN (ICE)',val:'Leuven → Brüksel → Köln → Frankfurt → Nürnberg → Prag',price:'InterRail / ~€30–50 · ~9–10 saat'},
+      {label:'NIGHTJET',val:'Brüksel → Viyana geceleyip sabah Railjet ile Prag',price:'InterRail + ~€35 rez · 2 gün'},
+      {label:'RYANAIR',val:'Charleroi (CRL) → Prag (PRG)',price:'~€20–60 kişi · 1.5 saat'},
+    ],note:'Tren tercihine göre iki seçenek: gündüz ICE ile ~10 saatte Prag (sabah erken çık, akşam var), ya da gece Nightjet ile uyuyarak Viyana\'a ulaş sabah Railjet\'e aktar — böylece Viyana da yolda görülmüş olur. Ryanair en hızlısı ama rotanın tren ruhuyla çelişiyor.'},
+    {leg:'Konaklama (Rota B · 2 Kişi)',opts:[
+      {label:'PANSİYON',val:'Malá Strana veya Vinohrady çevresi',price:'~€50–75/gece'},
+      {label:'AIRBNB',val:'Žižkov veya Vinohrady mahallesi',price:'~€45–70/gece'},
+      {label:'BUTIK OTEL',val:'Merkez dışı küçük otel',price:'~€55–85/gece'}
+    ],note:'Prag\'da merkez dışı (Vinohrady, Žižkov) konaklama hem ucuz hem daha özgün. Turistik Staré Město\'dan 10 dk tramvayla.'}],
+  },
+  {
+    id:'leuven', name:'Leuven', country:'Belçika', emoji:'🎓', coords:[4.7009, 50.8798],
+    durA:'Varış · Eşinle Buluşma', durB:'Buluşma Noktası · Pazartesi Kalkış',
+    lenses:{
+      orient:'Doğudan Batıya çizilen uzun koridorun dingin ve tatmin edici sonu.',
+      empire:'Eski ve sakin bir üniversite şehri. Avrupa kurumlarının hengamesinin hemen yanı başında.',
+      decompress:'Bütün rotanın yorgunluğunu atmak için mükemmel. Eşin burada.',
+      inbetween:'Brüksel\'in kurumsal karmaşasıyla Belçika taşrasının sınırında — insani ölçekli bir şehir.'
+    },
+    prog:{
+      intro:'Rota A: Yolculuğun tamamlandığı nokta. Rota B: Eşinle buluşma ve Pazartesi sabahı birlikte yola çıkış noktası. Leuven → Prag tren yolculuğu.',
+      sections:[
+        {label:'LEUVEN\'DE',spots:[
+          {name:'Grote Markt (Büyük Pazar Meydanı)',coords:[4.7001, 50.8794],note:'Dünyanın en fazla pencereli Gotik belediye binası burada. Leuven\'in ölçeği çok insani — tek bir meydanda her şey.',dur:'30 dk',tags:['MUTLAKA','ÜCRETSİZ']},
+          {name:'KU Leuven Kütüphanesi',coords:[4.7016, 50.8776],note:'Flemenkçe neorönesans bina. 1914 ve 1940\'ta yakıldı, her iki seferinde de yeniden inşa edildi. Kitaplığın kendisi bir direniş anıtı.',dur:'20 dk',tags:['ÜCRETSİZ']},
+        ]},
+      ]
+    },
+    readA:{leg:'Prag\'dan varışta — son not',items:[
+      {t:'article',title:'Notlarını yaz',auth:'Kendin · 2025',len:'15 dk',note:'Varışta bir yere otur, bir şeyler iç ve yolculuk boyunca biriken tek bir gözlemi yaz. Hangi şehir seni durdurdu, hangi meydan beklediğinden farklıydı.'},
+    ]},
+    readB:{leg:'Leuven\'de · Pazartesi Kalkıştan Önce · Eşinle',items:[
+      {t:'book',title:'Dava (The Trial)',auth:'Franz Kafka · 1925',len:'Leuven\'de başla, Prag uçuşunda devam',note:'İki kişi okuyabilir, tartışabilirsiniz. Prag\'a varınca sokaklarda kitabın yankısını hissedersiniz.'},
+      {t:'podcast',title:'Hardcore History — Blueprint for Armageddon (Bölüm 1)',auth:'Dan Carlin · ~5 saat',len:'Leuven→Prag trende başlayın',note:'~10 saatlik tren yolculuğu bu podcast için biçilmiş kaftan. WWI\'ın Balkan kıvılcımını anlatıyor — Belgrad\'a varmadan önce bitmiş olur.'},
+    ]},
+    transA:[{leg:'Prag → Leuven',opts:[{label:'RYANAIR+TREN',val:'Charleroi → Leuven',price:'~€25–65 toplam'},{label:'TREN+TREN',val:'Prag → Frankfurt → Brüksel → Leuven',price:'InterRail / ~10 saat'},{label:'FLİXBUS',val:'Prag → Brüksel, sonra tren',price:'~€30–50'}],note:'Ryanair CRL\'ye uçup Leuven\'e trenle gitmek en pratik kombinasyon.'}],
+    transB:[{leg:'Leuven → Prag',opts:[{label:'TREN+RYANAIR',val:'Leuven → Charleroi → Prag',price:'~€25–65 toplam'},{label:'TREN+TREN',val:'Leuven → Brüksel → Frankfurt → Prag',price:'InterRail / ~10 saat'},{label:'FLİXBUS',val:'Brüksel → Prag direkt',price:'~€25–45'}],note:'Leuven\'den sabah çık, Charleroi\'ya tren (1 saat), öğlen Prag\'da ol.'}],
+  }
+];
+
+let route='A', cur=0, tab='prog', lens='orient';
+let map, markers = [];
+
+function getCities(){
+  return route==='A' ? CITIES : [...CITIES].reverse();
+}
+
+function initMap() {
+  map = new maplibregl.Map({
+    container: 'map',
+    style: 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json',
+    center: [20.4489, 44.7866],
+    zoom: 4
+  });
+
+  map.on('load', () => {
+    map.addSource('route', { 'type': 'geojson', 'data': getRouteGeoJSON() });
+    map.addLayer({
+      'id': 'route-line', 'type': 'line', 'source': 'route',
+      'layout': { 'line-join': 'round', 'line-cap': 'round' },
+      'paint': { 'line-color': '#8a5c2a', 'line-width': 2, 'line-dasharray': [2, 3], 'line-opacity': 0.6 }
+    });
+    updateMapData();
+    startLocationWatch();
+  });
+}
+
+let locationMarker = null;
+let locationAccuracyCircle = null;
+
+function startLocationWatch() {
+  if (!navigator.geolocation) return;
+  navigator.geolocation.watchPosition(pos => {
+    const { longitude, latitude, accuracy } = pos.coords;
+
+    // Remove old marker
+    if (locationMarker) locationMarker.remove();
+
+    // Blue pulsing dot element
+    const el = document.createElement('div');
+    el.style.cssText = `
+      width: 16px; height: 16px;
+      background: #2a7adb;
+      border: 3px solid white;
+      border-radius: 50%;
+      box-shadow: 0 0 0 rgba(42,122,219,0.5);
+      animation: locationPulse 2s infinite;
+      cursor: default;
+    `;
+
+    locationMarker = new maplibregl.Marker({ element: el, anchor: 'center' })
+      .setLngLat([longitude, latitude])
+      .addTo(map);
+
+  }, null, { enableHighAccuracy: true, maximumAge: 10000, timeout: 10000 });
+}
+
+function getRouteGeoJSON() {
+  return { 'type': 'Feature', 'geometry': { 'type': 'LineString', 'coordinates': getCities().map(c => c.coords) } };
+}
+
+function updateMapData() {
+  if (!map || !map.isStyleLoaded()) return;
+  map.getSource('route').setData(getRouteGeoJSON());
+
+  markers.forEach(m => m.remove());
+  markers = [];
+
+  const city = getCities()[cur];
+  let bounds = new maplibregl.LngLatBounds();
+  bounds.extend(city.coords);
+
+  if (city.prog && city.prog.sections) {
+    city.prog.sections.forEach(sec => {
+      sec.spots.forEach(sp => {
+        if (sp.coords) {
+          bounds.extend(sp.coords);
+          const el = document.createElement('div');
+          el.style.cssText = 'width:12px;height:12px;background:#2a567a;border:2px solid white;border-radius:50%;cursor:pointer;box-shadow:0 0 4px rgba(0,0,0,0.3);';
+          const popup = new maplibregl.Popup({ offset: 10, closeButton: false })
+            .setHTML(`<strong>${sp.name}</strong><br><span style="color:#5a5448;font-size:10px">${sp.dur}</span>`);
+          const marker = new maplibregl.Marker(el).setLngLat(sp.coords).setPopup(popup).addTo(map);
+          markers.push(marker);
+        }
+      });
+    });
+  }
+
+  map.fitBounds(bounds, { padding: 60, maxZoom: 15, duration: 1200 });
+}
+
+function panToSpot(lng, lat) {
+  map.flyTo({ center: [lng, lat], zoom: 16, speed: 1.5 });
+  window.scrollTo({ top: document.getElementById('map').offsetTop - 20, behavior: 'smooth' });
+}
+
+function switchRoute(r) {
+  route=r; cur=0; tab='prog'; lens='orient';
+  document.getElementById('tabA').className='rbtn'+(r==='A'?' active':'');
+  document.getElementById('tabB').className='rbtn'+(r==='B'?' active':'');
+  render();
+  if (map && map.isStyleLoaded()) updateMapData();
+}
+
+function buildRail() {
+  const cities=getCities();
+  const el=document.getElementById('rail');
+  el.innerHTML='';
+  cities.forEach((c,i) => {
+    const s=document.createElement('div');
+    s.className='rstop'+(i===cur?' active':'');
+    const dur=(route==='A'?c.durA:c.durB)||'';
+    s.innerHTML=`<div class="rdot"></div><div class="rname">${c.name}</div><div class="rdur">${dur.split('·')[0].trim()}</div>`;
+    s.onclick=()=>{ cur=i; tab='prog'; lens='orient'; buildRail(); buildCard(); updateMapData(); };
+    el.appendChild(s);
+  });
+}
+
+function buildCard() {
+  const cities=getCities();
+  const city=cities[cur];
+  const dur=(route==='A'?city.durA:city.durB)||'';
+  const readData=route==='A'?city.readA:city.readB;
+  const transData=route==='A'?city.transA:city.transB;
+
+  const tabDefs=[
+    {id:'prog',label:'PROGRAM'},
+    {id:'tema',label:'4 TEMA'},
+    {id:'oku', label:'OKU / İZLE'},
+    {id:'ulasim',label:'ULAŞIM'}
+  ];
+
+  const tabHtml=tabDefs.map(t=>`<button class="tab${tab===t.id?' active':''}" onclick="switchTab('${t.id}')">${t.label}</button>`).join('');
+
+  let panel='';
+
+  if (tab==='prog') {
+    const intro=`<div class="prog-intro">${city.prog.intro}</div>`;
+    const sections=city.prog.sections.map(sec => {
+      const spots=sec.spots.map(sp => {
+        const tagHtml=sp.tags.map(tg => {
+          let cls='';
+          if (tg==='MUTLAKA') cls=' class="spot-tag tag-must"';
+          else if (tg==='ÜCRETSİZ'||tg.startsWith('ÜCRETSİZ')) cls=' class="spot-tag tag-free"';
+          else if (tg==='MÜZE') cls=' class="spot-tag tag-museum"';
+          else cls=' class="spot-tag"';
+          return `<span${cls}>${tg}</span>`;
+        }).join('');
+        const wikiHtml=sp.wiki?`<a href="${sp.wiki}" target="_blank" class="wiki-link">↗ wiki</a>`:'';
+        const clickEvt=sp.coords?`onclick="panToSpot(${sp.coords[0]},${sp.coords[1]})"`: '';
+        return `<div class="spot">
+          <div class="spot-left">
+            <div class="spot-name${sp.coords?' spot-name-click':''}" ${clickEvt}>${sp.coords?'📍 ':''}${sp.name}${tagHtml}${wikiHtml}</div>
+            <div class="spot-note">${sp.note}</div>
+          </div>
+          <div class="spot-dur">${sp.dur}</div>
+        </div>`;
+      }).join('');
+      return `<div class="prog-section"><div class="prog-label">${sec.label}</div>${spots}</div>`;
+    }).join('');
+    panel=intro+sections;
+  }
+
+  if (tab==='tema') {
+    const btns=themes.map(t=>`<button class="lbtn${lens===t.id?' lb-on-'+t.id:''}" onclick="switchLens('${t.id}')">${t.label}</button>`).join('');
+    panel=`<div class="lswitch">${btns}</div><div class="ltext ${lens}">${city.lenses?city.lenses[lens]:'Bu durak için özel tema notu bulunmuyor.'}</div>`;
+  }
+
+  if (tab==='oku') {
+    if (!readData) { panel=`<p style="color:var(--text3);font-style:italic">Bu durak için okuma / dinleme önerisi bulunmuyor.</p>`; }
+    else {
+      const types={book:'📖 KİTAP',film:'🎬 FİLM',article:'📄 NOT',podcast:'🎧 PODCAST'};
+      const items=readData.items.map(r=>`<div class="ritem ${r.t}">
+        <div class="rtype">${types[r.t]||r.t}</div>
+        <div class="rtitle">${r.title}</div>
+        <div class="rauth">${r.auth}</div>
+        <div class="rlen">⏱ ${r.len}</div>
+        <div class="rnote">${r.note}</div>
+      </div>`).join('');
+      panel=`<div class="rleg">✦ ${readData.leg}</div>${items}`;
+    }
+  }
+
+  if (tab==='ulasim') {
+    if (!transData||!transData.length) { panel=`<p style="color:var(--text3);font-style:italic">Bu durak için özel ulaşım notu bulunmuyor.</p>`; }
+    else {
+      panel=transData.map(tr => {
+        const opts=tr.opts.map(o=>`<div class="tr-opt"><div class="tr-opt-label">${o.label}</div><div class="tr-opt-val">${o.val}</div><div class="tr-opt-price">${o.price}</div></div>`).join('');
+        const note=tr.note?`<div class="tr-note" style="margin-top:10px">${tr.note}</div>`:'';
+        return `<div class="tr-row"><div><div class="tr-opt-label">GÜZERGAH</div><div class="tr-leg">${tr.leg}</div></div>${opts}</div>${note}`;
+      }).join('');
+    }
+  }
+
+  const pd=cur>0?'':'disabled';
+  const nd=cur<cities.length-1?'':'disabled';
+  const pl=cur>0?'← '+cities[cur-1].name:'←';
+  const nl=cur<cities.length-1?cities[cur+1].name+' →':'→';
+
+  document.getElementById('card').innerHTML=`
+    <div class="city-head">
+      <div>
+        <div class="city-name">${city.emoji} ${city.name}</div>
+        <div class="city-meta">${city.country}</div>
+      </div>
+      <div class="city-dur">${dur}</div>
+    </div>
+    <div class="tabs">${tabHtml}</div>
+    <div class="tpanel">${panel}</div>
+    <div class="cnav">
+      <button class="nbtn" ${pd} onclick="nav(-1)">${pl}</button>
+      <span class="ncount">${cur+1} / ${cities.length}</span>
+      <button class="nbtn" ${nd} onclick="nav(1)">${nl}</button>
+    </div>`;
+}
+
+function buildCost() {
+  const d=COST[route];
+  const items=d.items.map(i=>`<div><div class="ci-label">${i.label}</div><div class="ci-amt">${i.amt}</div><div class="ci-note">${i.note}</div></div>`).join('');
+  document.getElementById('costbar').innerHTML=`
+    <div style="font-size:10px;letter-spacing:2px;color:var(--text3);font-weight:500">MALİYET TAHMİNİ — ROTA ${route}</div>
+    <div class="cost-grid">${items}</div>
+    <div class="ctotal">
+      <div>
+        <div class="ct-label">TEMEL ULAŞIM + KONAKLAMA</div>
+        <div class="transport-note">${d.note}</div>
+      </div>
+      <div class="ct-amt">${d.total}</div>
+    </div>`;
+}
+
+function switchTab(t) { tab=t; buildCard(); }
+function switchLens(l) { lens=l; buildCard(); }
+function nav(d) {
+  const c=getCities();
+  if (cur+d>=0 && cur+d<c.length) {
+    cur+=d; tab='prog'; lens='orient';
+    buildRail(); buildCard(); updateMapData();
+    document.querySelector('.rail-wrap').scrollIntoView({behavior:'smooth',block:'start'});
+  }
+}
+
+function render() { buildRail(); buildCard(); buildCost(); }
+
+initMap();
+render();
+</script>
+</body>
+</html>
