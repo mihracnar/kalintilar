@@ -68,6 +68,25 @@ header h1 { font-family: var(--serif); font-size: 28px; font-weight: 400; font-s
 
 /* CITY CARD */
 .city-card { background: var(--surface); margin: 0; border-bottom: 1px solid var(--border); animation: fi .2s ease; }
+/* STRATEGY PANEL */
+.strategy-panel { background: var(--surface); border-bottom: 1px solid var(--border); }
+.strategy-header { padding: 14px 40px; display: flex; align-items: center; gap: 12px; cursor: pointer; border-bottom: 1px solid transparent; transition: background .15s; }
+.strategy-header:hover { background: var(--bg); }
+.strategy-icon { font-size: 16px; }
+.strategy-title { font-weight: 500; font-size: 13px; color: var(--text); letter-spacing: 0.5px; }
+.strategy-sub { font-size: 12px; color: var(--text3); flex: 1; }
+.strategy-toggle { font-size: 14px; color: var(--text2); transition: transform .2s; }
+.strategy-panel.open .strategy-toggle { transform: rotate(180deg); }
+.strategy-body { max-height: 0; overflow: hidden; transition: max-height .3s ease; }
+.strategy-panel.open .strategy-body { max-height: 1200px; border-top: 1px solid var(--border); }
+.strategy-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; padding: 20px 40px; }
+.strategy-col {}
+.strategy-label { font-size: 10px; letter-spacing: 2px; color: var(--accent); font-weight: 500; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+.strategy-content { font-size: 13px; color: var(--text2); line-height: 1.65; }
+.strategy-content strong { color: var(--text); font-weight: 500; }
+.strategy-note { padding: 16px 40px; background: var(--bg); border-top: 1px solid var(--border); font-size: 13px; color: var(--text2); line-height: 1.6; }
+.strategy-note strong { color: var(--accent); font-weight: 500; }
+
 @keyframes locationPulse {
   0%   { box-shadow: 0 0 0 0 rgba(42,122,219,0.5); }
   70%  { box-shadow: 0 0 0 10px rgba(42,122,219,0); }
@@ -175,6 +194,10 @@ header h1 { font-family: var(--serif); font-size: 28px; font-weight: 400; font-s
   .cost-grid { grid-template-columns: 1fr 1fr; }
   .tabs { padding: 0 16px; }
   #map { height: 300px; }
+  .strategy-header { padding: 12px 16px; flex-wrap: wrap; }
+  .strategy-sub { font-size: 11px; flex-basis: 100%; }
+  .strategy-grid { grid-template-columns: 1fr; padding: 16px; gap: 16px; }
+  .strategy-note { padding: 14px 16px; }
 }
 </style>
 </head>
@@ -195,13 +218,49 @@ header h1 { font-family: var(--serif); font-size: 28px; font-weight: 400; font-s
   </button>
   <button class="rbtn" id="tabB" onclick="switchRoute('B')">
     <div class="rb-tag">ROTA B</div>
-    <div class="rb-title">Batıdan Doğuya · Eşinle</div>
-    <div class="rb-desc">Solo İstanbul→Sofya tren, Sofya'dan uçakla Leuven. Pazartesi eşinle Prag'dan başlayıp hat boyunca İstanbul'a.</div>
+    <div class="rb-title">Batıdan Doğuya · İkiniz</div>
+    <div class="rb-desc">Solo İstanbul→Sofya tren, Sofya'dan uçakla Leuven. Pazartesi ikinizle Prag'dan başlayıp hat boyunca İstanbul'a.</div>
     <span class="rb-badge badge-fly">✈+🚂 Solo → Buluşma → Birlikte</span>
   </button>
 </div>
 
 <div id="map"></div>
+
+<div class="strategy-panel">
+  <div class="strategy-header" onclick="toggleStrategy()">
+    <span class="strategy-icon">🎫</span>
+    <span class="strategy-title">Hibrit Biletleme Stratejisi</span>
+    <span class="strategy-sub">Balkanlar tekil bilet + Orta/Batı Avrupa InterRail</span>
+    <span class="strategy-toggle" id="strategyToggle">▾</span>
+  </div>
+  <div class="strategy-body" id="strategyBody">
+    <div class="strategy-grid">
+      <div class="strategy-col">
+        <div class="strategy-label">FAZ 1 · BALKAN (Tekil Bilet)</div>
+        <div class="strategy-content">
+          Sofya-Belgrad direkt treni 2020'den beri, Dimitrovgrad sınır treni 2026'da kaldırıldı. Belgrad-Budapeşte hızlı hattı hâlâ test aşamasında. InterRail'i bu bölgede yakmak mantıksız — noktadan noktaya bilet + Flixbus daha ucuz ve garantili.
+          <br><br>
+          <strong>İstanbul → Sofya:</strong> Sofia Express (2'li kuşet ~€44, online TCDD) · <strong>Sofya → Belgrad:</strong> Flixbus direkt (~€20–25) veya karma tren+otobüs · <strong>Belgrad → Budapeşte:</strong> SOKO+aktarma (€26–46) veya Flixbus (~€20–30).
+          <br><br>
+          <strong>Faz 1 toplam: ~€85–115</strong>
+        </div>
+      </div>
+      <div class="strategy-col">
+        <div class="strategy-label">FAZ 2 · ORTA/BATI AVRUPA (InterRail)</div>
+        <div class="strategy-content">
+          Budapeşte'den itibaren Avrupa'nın kusursuz tren ağına giriyorsun. Tek bir InterRail Global Pass Budapeşte-Viyana-Prag-Brüksel hattını kapsıyor.
+          <br><br>
+          <strong>Pass:</strong> 4 gün/ay Flexi · Yetişkin ~€264, Genç (12–27) ~€198 · <strong>Railjet/ICE:</strong> Koltuk rez. opsiyonel ~€3–10 · <strong>European Sleeper (Prag-Brüksel):</strong> InterRail + kuşet rez. ~€35–50.
+          <br><br>
+          <strong>Faz 2 toplam: ~€235–315</strong>
+        </div>
+      </div>
+    </div>
+    <div class="strategy-note">
+      <strong>Neden hibrit?</strong> Tümünü InterRail almak (7 gün/ay ~€350) maliyette benzer çıkıyor ama Balkanlar'da tren bulamayıp günleri boşa yakma riski var. Hibrit modelde Balkanlar'ı bağımsız çözüp, Budapeşte'de pass'ı aktive ediyorsun — hem stres yok, hem Orta Avrupa'nın hızlı ağına cüzdanında bir biletle giriyorsun.
+    </div>
+  </div>
+</div>
 
 <div class="rail-wrap"><div class="rail" id="rail"></div></div>
 <div class="city-card" id="card"></div>
@@ -221,13 +280,13 @@ const COST = {
   },
   B: {
     items: [
-      {label: 'ULAŞIM', amt: '€190', note: 'Uçak, tren ve otobüs'},
-      {label: 'KONAKLAMA (2 kişi)', amt: '€120–200', note: '4–5 gece özel oda / pansiyon · kişi başı €60–100'},
+      {label: 'ULAŞIM', amt: '€160', note: 'İstanbul↔Sofya tren + Sofya→Charleroi uçuş + InterRail'},
+      {label: 'KONAKLAMA (2 kişi)', amt: '€130–210', note: '5–6 gece özel oda / pansiyon · kişi başı €65–105'},
       {label: 'YEME İÇME', amt: '€210', note: 'Günlük €30 ortalama'},
       {label: 'MÜZELER', amt: '€50', note: 'Seçili girişler'}
     ],
-    total: '€670–920',
-    note: '2 kişi için tahmin. Belçika-Prag ve Sofya-İstanbul uçuşları dahil. Kişi başı ~€600–850.'
+    total: '€600–820',
+    note: '2 kişi. Tek uçuş: Sofya → Charleroi (solo, gidiş). Gerisi tren. Kişi başı ~€550–750.'
   }
 };
 
@@ -249,7 +308,7 @@ const CITIES=[
       inbetween:'Avrupa ve Asya arasındaki en keskin ara-lık. Rotanın geri kalanındaki kimlik krizlerinin en organik halini yaşar.'
     },
     prog:{
-      intro:'Rota A: Yolculuk gece Halkalı\'dan başlar. Rota B: Solo çıkış, Bosphorus Express ile Sofya\'ya, oradan uçakla Leuven\'e eşinin yanına.',
+      intro:'Rota A: Yolculuk gece Halkalı\'dan başlar, tek bilet + kuşet alınır. Rota B: Solo Bosphorus Express ile Sofya\'ya, oradan uçakla Charleroi\'ya (Leuven\'de buluşma).',
       sections:[
         {label:'DURAK', spots:[
           {name:'Halkalı Tren İstasyonu', coords:[28.7667, 41.0422], note:'Bosphorus Express kalkış noktası. Gece garın kasveti yolculuğa uygun bir giriş sağlıyor.', dur:'-', tags:['BAŞLANGIÇ']}
@@ -267,18 +326,19 @@ const CITIES=[
       {t:'podcast',title:'The Rest is History — Orient Express',auth:'Tom Holland & Dominic Sandbrook',len:'~50 dk',note:'Kalkışta kulaklığa tak. Bindiğin hattın tarihini anlatıyor.'},
     ]},
     transA:[
-      {leg:'İstanbul → Sofya', opts:[
-        {label:'TREN',val:'Bosphorus Express',price:'~€35–50'},
+      {leg:'İstanbul → Sofya',opts:[
+        {label:'TREN (Gece)',val:'Sofia Express · 2\'li kuşet · online TCDD',price:'~€44 · 60 gün önceden'},
+        {label:'TREN (1\'li yatak)',val:'Tek kişilik kompartıman',price:'~€75'},
         {label:'FLİXBUS',val:'Gece otobüsü',price:'~€15–25'},
-        {label:'UÇUŞ',val:'Pegasus / Wizz',price:'~€30–60'}
-      ], note:'Gece yarısı kalkar, Bulgaristan sınırında pasaport kontrolü için uyandırılacaksınız.'}
+        {label:'UÇUŞ',val:'Pegasus / Wizz',price:'~€30–60'},
+      ],note:'Bilet TCDD Taşımacılık sitesi/uygulamasından online alınır (60 gün öncesinden). Eskiden sadece gişeden alınırdı, 2026\'dan beri tamamen dijital. Svilengrad\'da (Bulgar sınırı) EES pasaport kontrolü için trenden iniyorsun. Turkiye segmenti InterRail kapsamında ama pratik değil — tek bilet + kuşet daha basit ve ucuz.'}
     ],
     transB:[
       {leg:'İstanbul → Sofya (Solo Başlangıç)',opts:[
-        {label:'TREN',val:'Bosphorus Express',price:'~€35–50 · gece treni'},
+        {label:'TREN (Gece)',val:'Sofia Express · 2\'li kuşet · online TCDD',price:'~€44'},
         {label:'FLİXBUS',val:'Gece otobüsü',price:'~€15–25'},
         {label:'UÇUŞ',val:'Pegasus / Wizz',price:'~€30–60'},
-      ],note:'Solo kalkış. Sofya\'da 1 gün gezip şehri gör, ardından Ryanair/Wizz ile Charleroi\'ya eşinin yanına.'},
+      ],note:'TCDD sitesinden 60 gün önceden online bilet. Svilengrad\'da pasaport kontrolü için uyandırılıyorsun. Solo kalkış; Sofya\'da bir gün sonra Ryanair ile Charleroi\'ya.'},
     ]
   },
   {
@@ -288,7 +348,7 @@ const CITIES=[
       orient:'Bosphorus Ekspresi sabah Sofya\'ya girer — yavaş, titrek, biraz gecikmeli. Bu yavaşlık şikâyet konusu değil; tren yolculuğunun dokusu bu. Güzergah 19. yüzyıldan beri neredeyse aynı.',
       empire:'Osmanlı\'nın en uzun tuttuğu Balkan başkenti. Camii, kilise ve sinagog tek bir meydanda — Banya Başı, Büyük Sinagog, Sv. Nedelya. Farklı imparatorlukların katmanları üst üste yazılmış.',
       decompress:'Küçük, yürünebilir, ucuz. NDK meydanında otur, rüzgar eser, kimse seni tanımaz. Doğudan geliyorsan boşaltmanın ilk durağı; batıdan geliyorsan son güçlü veda.',
-      inbetween:'Ne tam Balkan ne tam Avrupa. Rota B\'de tek başınasın burada — bu belirsizliği kendi başına sindirmek, eşinle paylaşmak için Leuven\'e taşımak ayrı bir his.',
+      inbetween:'Ne tam Balkan ne tam Avrupa. Rota B\'de bu şehri yalnız görüyorsunuz — yolun en sessiz, en kişisel durağı. Brüksel\'den ayrılıp birlikte başlayacağınız yolculuktan önce bir nefes.',
     },
     prog:{
       intro:'Küçük ve yürünebilir bir başkent. Tüm merkez noktaları birbirinden yürüme mesafesinde.',
@@ -316,9 +376,9 @@ const CITIES=[
       {t:'book',title:'Street Without a Name',auth:'Kapka Kassabova · 2008',len:'Sofia bölümleri seçilebilir',note:'Sofya\'da büyüyen bir Bulgar kadının post-komünizm memoir\'ı. Şehrin kaybolmuş mekânlarını kişisel dille anlatıyor.'},
       {t:'podcast',title:'Ottoman History Podcast — Balkan Cities',auth:'ottomanhistorypodcast.com',len:'2–3 bölüm · ~45 dk/bölüm',note:'Camii-kilise üçgenini dolaşmadan önce bir bölüm dinlemek bağlamı katlar.'},
     ]},
-    readB:{leg:'Sofya\'da iken & Sofya → Leuven Uçuşu · Solo',items:[
+    readB:{leg:'Sofya\'da · Solo Ziyaret, ardından Charleroi uçuşu',items:[
       {t:'book',title:'Street Without a Name',auth:'Kapka Kassabova · 2008',len:'Sofia bölümleri seçilebilir',note:'Solo ziyarette öğleden sonra kafede oku. Şehrin kaybolmuş mekânlarını kişisel dille anlatıyor.'},
-      {t:'podcast',title:'Ottoman History Podcast — Balkan Cities',auth:'ottomanhistorypodcast.com',len:'2–3 bölüm · uçuşta',note:'Sofya\'dan Leuven uçuşunda dinle — yaklaşık 3 saat, tam oturuyor.'},
+      {t:'podcast',title:'Ottoman History Podcast — Balkan Cities',auth:'ottomanhistorypodcast.com',len:'2–3 bölüm · uçuşta',note:'Sofya\'dan Charleroi\'ya ~2.5 saatlik uçuşta dinle. Tam oturuyor.'},
     ]},
     transA:[
       {leg:'İstanbul → Sofya',opts:[
@@ -331,7 +391,6 @@ const CITIES=[
       {leg:'Sofya → Leuven (Eşine Gidiş)',opts:[
         {label:'RYANAIR',val:'Sofia (SOF) → Brussels Charleroi (CRL)',price:'~€20–60 · direkt'},
         {label:'WIZZ AIR',val:'Sofia → Brüksel',price:'~€25–70'},
-        {label:'TREN+TREN',val:'Sofia → Belgrad → Frankfurt → Brüksel',price:'Çok uzun, uçuş tercih et'},
       ],note:'Sofya\'dan Charleroi\'ya 2.5 saat. CRL\'den Leuven\'e tren ~1 saat. Ryanair bu segment için açık kazanan.'},
       {leg:'Konaklama (Rota B · 2 Kişi)',opts:[
         {label:'PANSİYON',val:'Merkez pansiyon veya küçük otel · özel oda',price:'~€30–50/gece'},
@@ -342,7 +401,7 @@ const CITIES=[
   },
   {
     id:'nis',name:'Niş',country:'Sırbistan',emoji:'💀', coords:[21.8958, 43.3209],
-    durA:'3–4 Saat Geçiş · Pazar',durB:'3–4 Saat Geçiş · Eşinle',
+    durA:'3–4 Saat Geçiş · Pazar',durB:'3–4 Saat Geçiş · İkiniz',
     lenses:{
       orient:'Sofya–Belgrad hattı Niş üzerinden geçer. Bu hat 19. yüzyılda Osmanlı ve Avusturya arasındaki ilk demiryolu köprüsüydü. Geçtiğin ray tarihin kendisi.',
       empire:'Roma, Bizans, Osmanlı, Sırp milliyetçiliği — dört imparatorluğun kesişim noktası. Kelle Kulesi: 1809 isyanından sonra kesilen 952 kelle ile inşa ettirildi. Avrupa\'da başka benzeri yok.',
@@ -364,28 +423,28 @@ const CITIES=[
       {t:'podcast',title:'The Rest is History — Constantine the Great',auth:'Tom Holland & Dominic Sandbrook',len:'2 bölüm · ~100 dk',note:'Constantine\'nin Niş\'te doğduğunu ve imparatorluğu nasıl dönüştürdüğünü anlatıyor. Kaleye varmadan dinle.'},
       {t:'book',title:'Black Lamb and Grey Falcon — Sırbistan bölümü',auth:'Rebecca West · 1941',len:'Seçilebilir bölüm',note:'1937\'de Yugoslavya yolculuğu. Kelle Kulesi\'ne ulaşmadan o bölümü okumak çok farklı hissettiriyor.'},
     ]},
-    readB:{leg:'Belgrad → Niş → Sofya · Gündüz · Eşinle',items:[
+    readB:{leg:'Belgrad → Niş → Sofya · Gündüz · İkiniz',items:[
       {t:'podcast',title:'The Rest is History — Constantine the Great',auth:'Tom Holland & Dominic Sandbrook',len:'2 bölüm · ~100 dk',note:'Belgrad\'dan Niş\'e trende birlikte dinleyin. İstasyona inince Konstantinüs anıtını başka gözlerle okursunuz.'},
       {t:'book',title:'Dayanılmaz Varlığın Hafifliği',auth:'Milan Kundera · 1984',len:'Sofya\'ya tren yolunda başlayın',note:'Prag\'ta hissedilen her şeyin yazıya dökülmüş hali. Niş\'ten Sofya\'ya giderken başlamak için iyi bir an.'},
     ]},
     transA:[
       {leg:'Sofya → Belgrad (Niş üzerinden)',opts:[
-        {label:'TREN',val:'Direkt hat',price:'~€20–30 (InterRail)'},
-        {label:'FLİXBUS',val:'Sofya–Belgrad',price:'~€15–25'},
-        {label:'DİKKAT',val:'Sınır ve Altyapı Rötarları',price:'Olası'},
-      ],note:'Sınır kontrolleri ve Balkanlardaki altyapı çalışmaları nedeniyle bu hat ciddi rötarlara açıktır. Niş aktarması için B planı olarak otobüs seçeneklerini el altında tutun.'},
+        {label:'FLİXBUS (Öneri)',val:'Sofya → Belgrad direkt · ~6–7 saat',price:'~€20–25'},
+        {label:'KARMA',val:'Sofya→Niş otobüs + Niş→Belgrad tren',price:'~€25–30 · 1 gün'},
+        {label:'DİREKT TREN',val:'Yok · 2026\'da kaldırıldı',price:'—'},
+      ],note:'ÖNEMLİ: Sofya-Belgrad direkt treni 2020\'den beri çalışmıyor. 2026\'da Dimitrovgrad-Sofya sınır treni de kaldırıldı. Flixbus direkt en pratik. Niş\'te şehir gezisi istiyorsan sabah Sofya→Niş otobüsü, akşam Niş→Belgrad treniyle geç.'},
     ],
     transB:[
       {leg:'Belgrad → Sofya (Niş üzerinden)',opts:[
-        {label:'TREN',val:'Direkt hat',price:'~€20–30 (InterRail)'},
-        {label:'FLİXBUS',val:'Belgrad–Sofya',price:'~€15–25'},
-        {label:'DİKKAT',val:'Sınır ve Altyapı Rötarları',price:'Olası'},
-      ],note:'Sınır kontrolleri ve Balkan altyapı çalışmaları nedeniyle bu hat ciddi rötarlara açıktır. Otobüs alternatifini yedekte bekletmek güvenlidir.'},
+        {label:'KARMA (Öneri)',val:'Belgrad→Niş tren + Niş→Sofya otobüs',price:'~€25–30 · 1 gün'},
+        {label:'FLİXBUS',val:'Belgrad → Sofya direkt',price:'~€20–25 · ~6–7 saat'},
+        {label:'DİREKT TREN',val:'Yok · hat çalışmıyor',price:'—'},
+      ],note:'Niş\'i görmek için ideal yöntem: Belgrad\'dan tren 15:40\'ta Niş\'e (21:11 varış), Niš\'te bir gece, ertesi sabah Niš-Ekspres otobüsü Sofya\'ya. Bu kombinasyon InterRail ile Belgrad-Niš kısmını ücretsiz kılar.'},
     ],
   },
   {
     id:'belgrad',name:'Belgrad',country:'Sırbistan',emoji:'🏰', coords:[20.4489, 44.7866],
-    durA:'1 Gece · Pazar–Pazartesi',durB:'1 Gece · Eşinle',
+    durA:'1 Gece · Pazar–Pazartesi',durB:'1 Gece · İkiniz',
     lenses:{
       orient:'Doğu ile batının kavşağında, savaşların birikimiyle şekillenmiş bir başkent. Orient Express Belgrad\'ı geçerdi — bu şehir her zaman "ara durak" olmayı reddetti.',
       empire:'Kalemegdan\'da her taşın altında farklı bir devlet var. Osmanlı, Habsburg, Yugoslav katmanları yan yana. Bu çakışma başka yerde bu kadar net görünmüyor.',
@@ -417,23 +476,23 @@ const CITIES=[
       {t:'podcast',title:'Hardcore History — Blueprint for Armageddon (Bölüm 1)',auth:'Dan Carlin',len:'~5 saat · taksitle',note:'WWI\'ın Balkan kıvılcımını anlatıyor. Kalemegdan\'ı gördükten sonra çok farklı hissedilir.'},
       {t:'film',title:'Underground',auth:'Emir Kusturica · 1995 · 170 dk',len:'Gece treninde',note:'Yugoslavya\'nın 50 yılı absürd trajikomedi diliyle. Palme d\'Or. Uzun ama tren geceleri için ideal.'},
     ]},
-    readB:{leg:'Budapeşte → Belgrad · Gece Treni · ~7–8 saat · Eşinle',items:[
+    readB:{leg:'Budapeşte → Belgrad · Gece Treni · ~7–8 saat · İkiniz',items:[
       {t:'film',title:'Underground',auth:'Emir Kusturica · 1995 · 170 dk',len:'Gece treninde birlikte izleyin',note:'Yüksek sesle gülebileceğiniz, sonra da sessiz kalabileceğiniz bir film. Yugoslav trajedisini absürd dille anlatıyor.'},
       {t:'podcast',title:'Hardcore History — Blueprint for Armageddon (Bölüm 1)',auth:'Dan Carlin',len:'Film bittikten sonra devam',note:'Kalemegdan\'ı gördükten sonra Balkan savaş tarihinin bu bölümü çok daha somut hissedilir.'},
     ]},
     transA:[
       {leg:'Belgrad → Budapeşte',opts:[
-        {label:'GECE TRENİ',val:'Rezervasyon şart',price:'InterRail + ~€15 rez'},
-        {label:'FLİXBUS',val:'Gündüz/gece sefer',price:'~€18–30'},
-        {label:'RYANAIR',val:'Belgrad–Budapeşte yok',price:'Tren veya otobüs tercih'},
-      ],note:'Gece treni hem konaklama hem yolculuk. Flixbus daha ucuz ama gece treni bu rotaya değer.'},
+        {label:'TREN (Aktarmalı)',val:'Belgrad→Subotica SOKO + Subotica→Szeged + Szeged→Budapeşte IC',price:'~€26–46 · ~7 saat'},
+        {label:'FLİXBUS (Pratik)',val:'Direkt otobüs',price:'~€18–30 · ~7–8 saat'},
+        {label:'DİREKT TREN',val:'Yok · 2026 yazı bekleniyor',price:'—'},
+      ],note:'ÖNEMLİ: Direkt Belgrad-Budapeşte treni hâlâ çalışmıyor (Nisan 2026). Yeni açılış en erken yaz 2026. Mevcut alternatif: Belgrad→Subotica hızlı SOKO treni (Ekim 2025 açıldı), Subotica→Szeged sınır treni, Szeged→Budapeşte IC. MÁV sitesi (jegy.mav.hu) tek bilet satıyor. Gece treni de iptal edildiğinden bu rotadan gece aktarması yok — gündüz tren veya Flixbus tek seçenek.'},
     ],
     transB:[
       {leg:'Budapeşte → Belgrad',opts:[
-        {label:'GECE TRENİ',val:'Rezervasyon şart',price:'InterRail + ~€15 rez'},
-        {label:'FLİXBUS',val:'Gündüz/gece sefer',price:'~€18–30'},
-        {label:'RYANAIR',val:'Budapeşte–Belgrad',price:'~€25–60 · bak'},
-      ],note:''},
+        {label:'TREN (Aktarmalı)',val:'Budapeşte IC→Szeged + Szeged→Subotica + Subotica→Belgrad SOKO',price:'~€26–46 · ~7 saat'},
+        {label:'FLİXBUS',val:'Direkt otobüs',price:'~€18–30 · ~7–8 saat'},
+        {label:'DİREKT TREN',val:'Yok · 2026 yazı bekleniyor',price:'—'},
+      ],note:'Direkt Belgrad-Budapeşte hattı hâlâ açılmadı. Mevcut durum: Budapeşte Nyugati→Szeged IC, sınır geçişi için Szeged→Subotica, ardından yeni SOKO hızlı treniyle Belgrad. MÁV\'tan tek bilet €26\'dan başlıyor. Gece treni yok.'},
       {leg:'Konaklama (Rota B · 2 Kişi)',opts:[
         {label:'PANSİYON',val:'Stari Grad çevresinde özel oda',price:'~€35–55/gece'},
         {label:'AIRBNB',val:'Daire · Belgrad\'da çok seçenek var',price:'~€40–65/gece'},
@@ -443,7 +502,7 @@ const CITIES=[
   },
   {
     id:'budapeste',name:'Budapeşte',country:'Macaristan',emoji:'🧡', coords:[19.0402, 47.4979],
-    durA:'1 Gece · Salı',durB:'1 Gece · Eşinle',
+    durA:'1 Gece · Salı',durB:'1 Gece · İkiniz',
     lenses:{
       orient:'Keleti Garı Orient Express\'in sembolik duraklarından biri. Bu istasyonda bir süre otur — peron taşları o trenleri hatırlıyor.',
       empire:'Habsburg\'un en görkemli prova şehri. Andrássy Bulvarı Viyana\'dan önce geldi; taslağı bitmiş eserden önce okumak gibi. Terror Háza ise iki totaliter sistemin belgesi.',
@@ -475,7 +534,7 @@ const CITIES=[
       {t:'book',title:'Günsiz (Fatelessness) — İlk Bölüm',auth:'Imre Kertész · Nobel 2002',len:'İlk 50 sayfa · ~1 saat',note:'Budapeşte\'den ayrılış sahnesiyle başlıyor. Trende şehirden uzaklaşırken oku.'},
       {t:'podcast',title:'Revolutions — Hungarian Revolution of 1848',auth:'Mike Duncan · revolutionspodcast.com',len:'3–4 bölüm · ~2 saat',note:'Andrássy\'yi gördükten sonra Habsburg-Macar gerilimini anlatan bu bölümleri dinle.'},
     ]},
-    readB:{leg:'Bratislava → Budapeşte & Budapeşte\'de · Eşinle',items:[
+    readB:{leg:'Bratislava → Budapeşte & Budapeşte\'de · İkiniz',items:[
       {t:'book',title:'Günsiz (Fatelessness) — İlk Bölüm',auth:'Imre Kertész · Nobel 2002',len:'İlk 50 sayfa · Terror Háza öncesi',note:'Terror Háza\'ya girmeden önce ikisi de ilk bölümü okusun. Müzeden çıkınca farklı bir sessizlik olacak.'},
       {t:'podcast',title:'Revolutions — Hungarian Revolution of 1848',auth:'Mike Duncan · revolutionspodcast.com',len:'Kalan bölümler · Belgrad treninde devam',note:'Andrássy\'yi gezdikten sonra devam edin. Belgrad gece trenine kadar biter.'},
     ]},
@@ -501,7 +560,7 @@ const CITIES=[
   },
   {
     id:'bratislava',name:'Bratislava',country:'Slovakya',emoji:'🏯', coords:[17.1077, 48.1486],
-    durA:'2–3 Saat Öğle Durağı · Çarşamba',durB:'2–3 Saat Öğle Durağı · Eşinle',
+    durA:'2–3 Saat Öğle Durağı · Çarşamba',durB:'2–3 Saat Öğle Durağı · İkiniz',
     lenses:{
       orient:'Viyana ile Budapeşte arasında sıkışmış bir başkent. Orient Express\'in gölgesinde kalmış ama hattın tam üzerinde.',
       empire:'"Pozsony" adıyla Macar krallarının taç giydiği şehir. Bugünkü sadeliği bu görkemli geçmişiyle tuhaf bir kontrast.',
@@ -522,7 +581,7 @@ const CITIES=[
     readA:{leg:'Bratislava → Viyana · ~1 saat',items:[
       {t:'book',title:'Satranç (Schachnovelle)',auth:'Stefan Zweig · 1942',len:'~90 sayfa · 1.5 saat',note:'Zweig\'ın son eseri; Gestapo işkencesinden kurtulan bir adam ve satranç. Kısa ama yoğun. Viyana\'ya varırken okunursa şehri başka gözlerle karşılarsın.'},
     ]},
-    readB:{leg:'Viyana → Bratislava · ~1 saat · Eşinle',items:[
+    readB:{leg:'Viyana → Bratislava · ~1 saat · İkiniz',items:[
       {t:'podcast',title:'Revolutions — Hungarian Revolution of 1848',auth:'Mike Duncan · revolutionspodcast.com',len:'İlk 1–2 bölüm · Bratislava\'da başla',note:'Bratislava\'dan Budapeşte\'ye giderken Habsburg-Macar gerilimini anlatan bu bölümleri birlikte dinleyin. Andrássy\'ye varınca bağlam oturmuş olur.'},
     ]},
     transA:[{leg:'Budapeşte → Bratislava → Viyana',opts:[{label:'TREN',val:'İki ayrı bilet ya da direkt',price:'InterRail dahil'},{label:'FLİXBUS',val:'Direkt sefer var',price:'~€8–15'},{label:'RYANAIR',val:'Uygun değil',price:''}],note:'Bratislava\'yı durak olarak eklemek InterRail ile ücretsiz.'}],
@@ -530,7 +589,7 @@ const CITIES=[
   },
   {
     id:'viyana',name:'Viyana',country:'Avusturya',emoji:'🎻', coords:[16.3738, 48.2082],
-    durA:'Yarım Gün + Gece · Perşembe',durB:'1 Gece · Eşinle',
+    durA:'Yarım Gün + Gece · Perşembe',durB:'1 Gece · İkiniz',
     lenses:{
       orient:'Viyana Orient Express\'in nihai Batı durağıydı. Doğudan gelince bu şehir hem kapanış hem köprü. Railjet buradan Prag\'a gidiyor — Habsburg\'un iki başkenti arasındaki son tren.',
       empire:'Ringstrasse Avrupa\'nın en bilinçli kamusal alan projesi. Franz Joseph 1857\'de surları yıktırıp devlet kurumlarını tek bir temsil aksında dizdi. Budapeşte\'nin taslağını gördükten sonra burayı okumak çok daha zengin.',
@@ -558,7 +617,7 @@ const CITIES=[
       {t:'podcast',title:'The Rest is History — End of the Habsburg Empire',auth:'Tom Holland & Dominic Sandbrook',len:'2–3 bölüm · ~2 saat',note:'Ringstrasse\'yi gördükten sonra dinle. Habsburg\'un çöküşü Prag\'da da derin izler bıraktı.'},
       {t:'film',title:'Before Sunrise',auth:'Richard Linklater · 1995 · 101 dk',len:'Trende indir ve izle',note:'Viyana\'ya giden trende başlayan bir aşk hikayesi. Tren yolculuğunun ruhunu tam yakalıyor.'},
     ]},
-    readB:{leg:'Prag → Viyana · Railjet · ~4 saat · Eşinle',items:[
+    readB:{leg:'Prag → Viyana · Railjet · ~4 saat · İkiniz',items:[
       {t:'film',title:'Before Sunrise',auth:'Richard Linklater · 1995 · 101 dk',len:'Trende birlikte izleyin',note:'Bir çift trende seyahat ederken geçiyor. Siz de trende olacaksınız, aynı manzara. Viyana\'ya tam zamanında varırsınız.'},
       {t:'book',title:'Satranç (Schachnovelle)',auth:'Stefan Zweig · 1942',len:'~90 sayfa · trende',note:'Bratislava molasına kadar biter. Kısa, yoğun, Viyana ruhuna uygun.'},
     ]},
@@ -572,7 +631,7 @@ const CITIES=[
   },
   {
     id:'prag',name:'Prag',country:'Çekya',emoji:'🏰', coords:[14.4378, 50.0755],
-    durA:'1 Gece · Perşembe',durB:'İlk Durak · Eşinle · Pazartesi',
+    durA:'1 Gece · Perşembe',durB:'İlk Durak · İkiniz · Pazartesi',
     lenses:{
       orient:'Prag, Viyana\'dan önce Habsburg\'un başkentiydi. Bu iki şehir arasındaki Railjet seferi, imparatorluğun iki merkezini birbirine bağlayan en eski hatlardan biri üzerinde gidiyor.',
       empire:'Rudolf II burayı imparatorluk merkezi yaptı. Gotik, Rönesans ve Barok katmanlar iç içe geçmiş — Orta Avrupa\'nın en yoğun mimari birikimi. Josefov ise Avrupa\'nın en iyi korunmuş Yahudi çeyreği; Osmanlı ve Habsburg dönemlerini birlikte taşıyor.',
@@ -602,21 +661,22 @@ const CITIES=[
         ]},
       ]
     },
-    readA:{leg:'Prag → Leuven · Uçuş veya tren · ~2–10 saat',items:[
+    readA:{leg:'Prag → Leuven · Tren veya uçuş · ~9–10 saat',items:[
       {t:'book',title:'Dayanılmaz Varlığın Hafifliği',auth:'Milan Kundera · 1984',len:'~350 sayfa · 2 günde biter',note:'Prag Baharı 1968\'i arka plan alan aşk ve siyaset romanı. Prag\'da başla, Leuven\'e giderken bitir. Rotanın en doğru kapanış romanı.'},
       {t:'podcast',title:'The Rest is History — Prague Spring & Velvet Revolution',auth:'Tom Holland & Dominic Sandbrook',len:'2 bölüm · ~100 dk',note:'Venceslas Meydanı\'nı gördükten sonra bu bölümleri dinle. Tarih aniden çok somut hissediliyor.'},
-      {t:'film',title:'Closely Watched Trains (Ostře sledované vlaky)',auth:'Jiří Menzel · 1966 · 92 dk',len:'Uçuşta veya trende',note:'Çek Yeni Dalga\'nın en iyi filmlerinden biri. İkinci Dünya Savaşı\'nda küçük bir tren istasyonunda geçiyor. Prag\'ı gördükten sonra izlemek çok farklı hissettiriyor.'},
+      {t:'film',title:'Closely Watched Trains (Ostře sledované vlaky)',auth:'Jiří Menzel · 1966 · 92 dk',len:'Prag\'tan sonraki trende',note:'Çek Yeni Dalga\'nın en iyi filmlerinden biri. İkinci Dünya Savaşı\'nda küçük bir tren istasyonunda geçiyor. Prag\'ı gördükten sonra izlemek çok farklı hissettiriyor.'},
     ]},
-    readB:{leg:'Charleroi → Prag · Ryanair · Eşinle İlk Uçuş',items:[
+    readB:{leg:'Charleroi → Prag · Ryanair · İkiniz İlk Uçuş',items:[
       {t:'podcast',title:'The Rest is History — Prague Spring & Velvet Revolution',auth:'Tom Holland & Dominic Sandbrook',len:'2 bölüm · ~100 dk · trende',note:'Leuven\'den Prag\'a tren yolculuğunun son 2 saatinde dinleyin. Nürnberg\'den sonra Bohemya\'ya girerken başlatmak için ideal an. Venceslas Meydanı\'na inince tarih çok somut hissediyor.'},
-      {t:'film',title:'Closely Watched Trains (Ostře sledované vlaky)',auth:'Jiří Menzel · 1966 · 92 dk',len:'Akşam otelde / hostel\'de',note:'Çek Yeni Dalga\'nın en iyi filmi. Prag\'ı gezdikten sonra akşam izleyin.'},
+      {t:'film',title:'Closely Watched Trains (Ostře sledované vlaky)',auth:'Jiří Menzel · 1966 · 92 dk',len:'Prag\'ta akşam, otelde',note:'Çek Yeni Dalga\'nın en iyi filmi. Prag\'ı gezdikten sonra akşam izleyin.'},
     ]},
     transA:[{leg:'Prag → Leuven (Brüksel üzerinden)',opts:[
-      {label:'RYANAIR',val:'Prag (PRG) → Brüksel Charleroi (CRL)',price:'~€20–60 · en pratik'},
-      {label:'TREN',val:'Prag → Nürnberg → Frankfurt → Brüksel',price:'InterRail / ~9–10 saat toplam'},
+      {label:'EUROPEAN SLEEPER (Öneri)',val:'Prag → Berlin → Brüksel gece treni · Sal/Per/Paz',price:'€50–120 · InterRail + ~€35–50 kuşet rez'},
+      {label:'GÜNDÜZ TREN',val:'Prag → Nürnberg → Frankfurt → Brüksel ICE',price:'InterRail / ~9–10 saat'},
+      {label:'RYANAIR',val:'Prag (PRG) → Brüksel Charleroi (CRL)',price:'~€20–60 · 1.5 saat'},
       {label:'FLİXBUS',val:'Prag → Brüksel direkt',price:'~€25–45 · ~12 saat'},
-    ],note:'Ryanair burada gerçekten mantıklı — 2 saatte gidiyor, kabin boy çanta ile sorunsuz. CRL\'den Leuven\'e tren ~1 saat.'}],
-    transB:[{leg:'Leuven → Prag · Pazartesi · Eşinle İlk Adım',opts:[
+    ],note:'European Sleeper Prag-Brüksel gece treni rotanın kusursuz kapanışı — Sal/Per/Paz kalkar, sabah Brüksel-Midi\'de inersin. Normal bileti ~€150 olan bu trende InterRail ile sadece kuşet rezervasyon ücretini ödüyorsun. Brüksel\'den Leuven\'e 25 dk tren InterRail\'e dahil.'}],
+    transB:[{leg:'Leuven → Prag · Pazartesi · İkiniz İlk Adım',opts:[
       {label:'TREN (ICE)',val:'Leuven → Brüksel → Köln → Frankfurt → Nürnberg → Prag',price:'InterRail / ~€30–50 · ~9–10 saat'},
       {label:'NIGHTJET',val:'Brüksel → Viyana geceleyip sabah Railjet ile Prag',price:'InterRail + ~€35 rez · 2 gün'},
       {label:'RYANAIR',val:'Charleroi (CRL) → Prag (PRG)',price:'~€20–60 kişi · 1.5 saat'},
@@ -629,7 +689,7 @@ const CITIES=[
   },
   {
     id:'leuven', name:'Leuven', country:'Belçika', emoji:'🎓', coords:[4.7009, 50.8798],
-    durA:'Varış · Eşinle Buluşma', durB:'Buluşma Noktası · Pazartesi Kalkış',
+    durA:'Varış · Buluşma Noktası', durB:'Buluşma Noktası · Pazartesi Kalkış',
     lenses:{
       orient:'Doğudan Batıya çizilen uzun koridorun dingin ve tatmin edici sonu.',
       empire:'Eski ve sakin bir üniversite şehri. Avrupa kurumlarının hengamesinin hemen yanı başında.',
@@ -637,7 +697,7 @@ const CITIES=[
       inbetween:'Brüksel\'in kurumsal karmaşasıyla Belçika taşrasının sınırında — insani ölçekli bir şehir.'
     },
     prog:{
-      intro:'Rota A: Yolculuğun tamamlandığı nokta. Rota B: Eşinle buluşma ve Pazartesi sabahı birlikte yola çıkış noktası. Leuven → Prag tren yolculuğu.',
+      intro:'Rota A: Yolculuğun dinlenme noktası (European Sleeper\'la Prag\'dan sabah gelinir). Rota B: Buluşma yeri — Pazartesi iki kişi yola çıkıyorsunuz. İki seçenek: gündüz ICE (~10 saat) ya da European Sleeper gece treni (22:22 Brüksel kalkış, sabah Prag).',
       sections:[
         {label:'LEUVEN\'DE',spots:[
           {name:'Grote Markt (Büyük Pazar Meydanı)',coords:[4.7001, 50.8794],note:'Dünyanın en fazla pencereli Gotik belediye binası burada. Leuven\'in ölçeği çok insani — tek bir meydanda her şey.',dur:'30 dk',tags:['MUTLAKA','ÜCRETSİZ']},
@@ -648,9 +708,9 @@ const CITIES=[
     readA:{leg:'Prag\'dan varışta — son not',items:[
       {t:'article',title:'Notlarını yaz',auth:'Kendin · 2025',len:'15 dk',note:'Varışta bir yere otur, bir şeyler iç ve yolculuk boyunca biriken tek bir gözlemi yaz. Hangi şehir seni durdurdu, hangi meydan beklediğinden farklıydı.'},
     ]},
-    readB:{leg:'Leuven\'de · Pazartesi Kalkıştan Önce · Eşinle',items:[
-      {t:'book',title:'Dava (The Trial)',auth:'Franz Kafka · 1925',len:'Leuven\'de başla, Prag uçuşunda devam',note:'İki kişi okuyabilir, tartışabilirsiniz. Prag\'a varınca sokaklarda kitabın yankısını hissedersiniz.'},
-      {t:'podcast',title:'Hardcore History — Blueprint for Armageddon (Bölüm 1)',auth:'Dan Carlin · ~5 saat',len:'Leuven→Prag trende başlayın',note:'~10 saatlik tren yolculuğu bu podcast için biçilmiş kaftan. WWI\'ın Balkan kıvılcımını anlatıyor — Belgrad\'a varmadan önce bitmiş olur.'},
+    readB:{leg:'Leuven\'de · Pazartesi Kalkıştan Önce · İki Kişi',items:[
+      {t:'book',title:'Dava (The Trial)',auth:'Franz Kafka · 1925',len:'Leuven\'de başlayın, trende devam edin',note:'İkisi de okuyabilir, tartışabilirsiniz. Prag\'a varınca sokaklarda kitabın yankısını birlikte hissedersiniz.'},
+      {t:'podcast',title:'Hardcore History — Blueprint for Armageddon (Bölüm 1)',auth:'Dan Carlin · ~5 saat',len:'Leuven→Prag trende başlayın',note:'Gündüz ICE yolculuğu için ideal (~10 saat). European Sleeper\'ı seçerseniz ilk bölümleri Pazartesi günü Leuven\'de başlayabilir, gece treninde dinleyebilirsiniz.'},
     ]},
     transA:[{leg:'Prag → Leuven',opts:[{label:'RYANAIR+TREN',val:'Charleroi → Leuven',price:'~€25–65 toplam'},{label:'TREN+TREN',val:'Prag → Frankfurt → Brüksel → Leuven',price:'InterRail / ~10 saat'},{label:'FLİXBUS',val:'Prag → Brüksel, sonra tren',price:'~€30–50'}],note:'Ryanair CRL\'ye uçup Leuven\'e trenle gitmek en pratik kombinasyon.'}],
     transB:[{leg:'Leuven → Prag',opts:[{label:'TREN+RYANAIR',val:'Leuven → Charleroi → Prag',price:'~€25–65 toplam'},{label:'TREN+TREN',val:'Leuven → Brüksel → Frankfurt → Prag',price:'InterRail / ~10 saat'},{label:'FLİXBUS',val:'Brüksel → Prag direkt',price:'~€25–45'}],note:'Leuven\'den sabah çık, Charleroi\'ya tren (1 saat), öğlen Prag\'da ol.'}],
@@ -900,6 +960,11 @@ function nav(d) {
 }
 
 function render() { buildRail(); buildCard(); buildCost(); }
+
+function toggleStrategy() {
+  const panel = document.querySelector('.strategy-panel');
+  panel.classList.toggle('open');
+}
 
 initMap();
 render();
